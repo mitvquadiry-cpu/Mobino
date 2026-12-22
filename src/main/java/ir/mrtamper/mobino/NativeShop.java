@@ -73,7 +73,7 @@ final class NativeShop {
     if(status>=400&&result.has("message"))return result;
     if(status<200||status>=300||!result.has("items"))throw new IOException();String fresh=c.getHeaderField("Cart-Token");if(fresh!=null&&!fresh.isEmpty())prefs.edit().putString("token",fresh).apply();return result;}
   }finally{c.disconnect();}}
- void cart(String op,int value,String key){inCart=true;int ticket=++a.generation;a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label("در حال دریافت سبد خرید…",16));
+ void cart(String op,int value,String key){a.ui.tabs(2);inCart=true;int ticket=++a.generation;a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label("در حال دریافت سبد خرید…",16));
   worker.execute(()->{try{JSONObject result=request(op,value,key);a.runOnUiThread(()->{if(ticket!=a.generation||a.isDestroyed())return;try{if(result.has("message"))failure(a.clean(result.optString("message")));else render(result);}catch(Exception e){failure("اطلاعات سبد ناقص است");}});}catch(Exception e){a.runOnUiThread(()->{if(ticket==a.generation&&!a.isDestroyed())failure("وضعیت سبد مشخص نیست. پیش از افزودن دوباره، سبد را بررسی کنید.");});}});}
  void failure(String message){a.list.removeAllViews();a.list.addView(a.label(message,16));a.list.addView(a.action("بررسی سبد",v->cart("",0,"")));}
  String total(JSONObject t,String field)throws Exception{int decimals=t.getInt("currency_minor_unit");NumberFormat f=NumberFormat.getNumberInstance(new Locale("fa"));f.setMaximumFractionDigits(decimals);return f.format(new BigDecimal(t.getString(field)).movePointLeft(decimals))+" "+t.getString("currency_symbol");}
