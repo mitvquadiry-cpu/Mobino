@@ -17,12 +17,14 @@ final class NativeShop {
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  final Map<String,Integer> attrs=new LinkedHashMap<>();
  boolean inCart,stock,sale;
- NativeShop(MainActivity activity){a=activity;prefs=a.getSharedPreferences("guest",0);}
+ final Account account;
+ NativeShop(MainActivity activity){a=activity;account=new Account(this);prefs=a.getSharedPreferences("guest",0);}
  LinearLayout navigation(){
   LinearLayout row=a.box(true);a.paint(row,a.ink);
   a.flex(row,a.action("خانه",v->{a.search="";a.query.setText("");a.category=0;a.categoryName="همه محصولات";reset();}));
   a.flex(row,a.action("دسته‌ها",v->a.categories(1)));
-  a.flex(row,a.action("سبد خرید",v->cart("",0,"")));
+  a.flex(row,a.action("سبد",v->cart("",0,"")));
+  a.flex(row,a.action("حساب",v->account.show()));
   return row;
  }
  void reset(){attrs.clear();stock=sale=false;a.reload();}
@@ -79,5 +81,5 @@ final class NativeShop {
   for(int i=0;i<items.length();i++){JSONObject item=items.getJSONObject(i);String key=item.getString("key");int q=item.getInt("quantity");LinearLayout panel=a.box(false);a.paint(panel,0xffffffff);LinearLayout row=a.box(true);row.addView(a.image(item,80),a.dp(80),a.dp(80));a.flex(row,a.label(a.clean(item.getString("name")),16));panel.addView(row);
    JSONArray variation=item.optJSONArray("variation");if(variation!=null)for(int j=0;j<variation.length();j++){JSONObject attr=variation.getJSONObject(j);panel.addView(a.label(a.clean(attr.optString("attribute")+": "+attr.optString("value")),14));}
    panel.addView(a.label(total(item.getJSONObject("totals"),"line_total"),16));LinearLayout controls=a.box(true);a.flex(controls,a.action("+",v->cart("update-item",q+1,key)));controls.addView(a.label(String.valueOf(q),18));if(q>1)a.flex(controls,a.action("−",v->cart("update-item",q-1,key)));TextView remove=a.action("حذف",v->cart("remove-item",0,key));a.paint(remove,a.coral);a.flex(controls,remove);panel.addView(controls);a.list.addView(panel);a.list.addView(new Space(a),1,a.dp(12));}
-  if(items.length()>0){a.list.addView(a.label("جمع فعلی: "+total(data.getJSONObject("totals"),"total_price"),18));a.list.addView(a.label("ثبت سفارش و پرداخت در نسخه آزمایشی فعال نیست.",14));}a.list.addView(a.action("ادامه خرید",v->a.reload()));}
+  if(items.length()>0){a.list.addView(a.label("جمع فعلی: "+total(data.getJSONObject("totals"),"total_price"),18));a.list.addView(a.action("بررسی و تسویه در مرورگر",v->account.checkout(items)));a.list.addView(a.label("سبد برنامه پس از پرداخت خودکار پاک نمی‌شود. پیش از خرید دوباره وضعیت سفارش را ببینید.",14));}a.list.addView(a.action("ادامه خرید",v->a.reload()));}
 }
