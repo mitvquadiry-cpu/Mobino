@@ -46,7 +46,7 @@ final class Account {
  }
  void load(String key,boolean revoke){int ticket=a.generation;
   shop.worker.execute(()->{try{
-   HttpURLConnection c=(HttpURLConnection)new URL(site+"wp-json/mobino/v1/summary").openConnection();
+   HttpURLConnection c=(HttpURLConnection)new URL(a.summaryUrl()).openConnection();
    try{c.setRequestMethod("POST");c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("X-Mobino-Read",key);
     c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");c.setDoOutput(true);try(OutputStream out=c.getOutputStream()){out.write((revoke?"revoke=1":"revoke=0").getBytes("UTF-8"));}
     if(c.getResponseCode()!=200)throw new IOException();

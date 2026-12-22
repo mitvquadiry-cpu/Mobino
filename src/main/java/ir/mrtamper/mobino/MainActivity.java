@@ -17,7 +17,10 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
  final ExecutorService pool=Executors.newFixedThreadPool(5);
- final String api="https://mobile.mr-tamper.ir/wp-json/wc/store/v1/";
+ static final String SITE="https://mobile.mr-tamper.ir/";
+ static final String PRETTY=SITE+"wp-json/wc/store/v1/", PLAIN=SITE+"index.php?rest_route=/wc/store/v1/";
+ volatile String api=PRETTY;
+ String summaryUrl(){return (api.equals(PLAIN)?SITE+"index.php?rest_route=/":SITE+"wp-json/")+"mobino/v1/summary";}
  final int ink=0xff122044, coral=0xffdf442f;
  LinearLayout list; ScrollView scroll; EditText query;
  volatile int generation=0; int category=0, sort=0;
@@ -38,8 +41,27 @@ public class MainActivity extends Activity {
  String clean(String value){return Html.fromHtml(value,0).toString().trim();}
  interface Result{void show(JSONArray data,int pages)throws Exception;}
  void fetch(String path,Result result,Runnable retry){int token=generation;
- pool.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(api+path).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setRequestProperty("Accept","application/json");try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line);JSONArray data=new JSONArray(b.toString());int pages=c.getHeaderFieldInt("X-WP-TotalPages",-1);runOnUiThread(()->{if(token!=generation||isDestroyed())return;try{result.show(data,pages);}catch(Exception e){error(retry);}});}finally{c.disconnect();}}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed())error(retry);});}});}
- void error(Runnable retry){new AlertDialog.Builder(this).setMessage("دریافت اطلاعات از فروشگاه ممکن نشد. اتصال اینترنت و دسترسی Store API را بررسی کنید.").setPositiveButton("تلاش دوباره",(d,w)->retry.run()).setNegativeButton("بستن",null).show();}
+ pool.execute(()->{
+  String first=api;StringBuilder report=new StringBuilder();
+  for(String base:new String[]{first,first.equals(PRETTY)?PLAIN:PRETTY}){
+   if(token!=generation)return;
+   HttpURLConnection c=null;String reason="";
+   try{
+    String url=base+(base.equals(PLAIN)?path.replace('?', '&'):path);
+    c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(9000);c.setReadTimeout(17000);c.setRequestProperty("Accept","application/json");
+    int status=c.getResponseCode();
+    if(status!=200){reason="HTTP "+status;if(status==429||status==403||status==401){report.append(reason);break;}throw new IOException();}
+    try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
+     StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line);
+     JSONArray data=new JSONArray(b.toString());int pages=c.getHeaderFieldInt("X-WP-TotalPages",-1);
+     runOnUiThread(()->{if(token!=generation||isDestroyed())return;api=base;try{result.show(data,pages);}catch(Exception e){error(retry,"ساختار اطلاعات محصول قابل نمایش نیست: "+e.getClass().getSimpleName());}});return;
+    }
+   }catch(Exception e){if(reason.isEmpty())reason=e instanceof JSONException?"پاسخ غیرمنتظره به‌جای فهرست":e.getClass().getSimpleName();report.append(base.equals(PRETTY)?"wp-json: ":"rest_route: ").append(reason).append('\n');}
+   finally{if(c!=null)c.disconnect();}
+  }
+  runOnUiThread(()->{if(token==generation&&!isDestroyed())error(retry,report.toString());});
+ });}
+ void error(Runnable retry,String detail){new AlertDialog.Builder(this).setMessage("دریافت اطلاعات فروشگاه انجام نشد.\n"+detail).setPositiveButton("تلاش دوباره",(d,w)->retry.run()).setNegativeButton("بستن",null).show();}
  void categories(int page){fetch("products/categories?per_page=50&page="+page,(a,pages)->{
  int n=a.length();String[] items=new String[1+n+((pages>page||pages<0&&n==50)?1:0)];items[0]="همه محصولات";for(int i=0;i<n;i++)items[i+1]=clean(a.getJSONObject(i).getString("name"));if(items.length>n+1)items[n+1]="دسته‌های بیشتر…";
  new AlertDialog.Builder(this).setTitle("دسته‌بندی‌ها").setItems(items,(d,i)->{if(i>n){categories(page+1);return;}category=i==0?0:a.optJSONObject(i-1).optInt("id");categoryName=items[i];reload();}).show();},()->categories(page));}
