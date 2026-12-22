@@ -28,7 +28,7 @@ final class Studio {
   t.setOnClickListener(click);return t;
  }
  void mount(){
-  LinearLayout root=a.box(false);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setBackgroundColor(0xfff4f6fb);
+  LinearLayout root=a.box(false);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setBackgroundColor(0xfff6f7fa);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(d(14),i.getSystemWindowInsetTop(),d(14),i.getSystemWindowInsetBottom());return i;});
   root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   LinearLayout head=a.box(true);ImageView logo=new ImageView(a);logo.setImageResource(R.drawable.logo);head.addView(logo,d(37),d(37));
@@ -38,18 +38,20 @@ final class Studio {
   TextView go=button("",R.drawable.ic_search,muted,v->browse(a.query.getText().toString().trim(),0,false));go.setContentDescription("جست‌وجو");bar.addView(go,d(46),d(48));a.flex(bar,a.query);
   a.query.setOnEditorActionListener((v,id,e)->go.performClick());TextView filters=button("",R.drawable.ic_sliders,Color.WHITE,v->a.shop.filters());filters.setContentDescription("فیلترها");a.paint(filters,a.ink);bar.addView(filters,d(48),d(48));root.addView(bar);
   a.scroll=new ScrollView(a);a.list=a.box(false);a.list.setPadding(0,d(14),0,d(16));a.scroll.addView(a.list);root.addView(a.scroll,new LinearLayout.LayoutParams(-1,0,1));
-  nav=a.box(true);a.paint(nav,Color.WHITE);root.addView(nav,-1,d(64));a.setContentView(root);
+  nav=a.box(true);a.paint(nav,a.ink);root.addView(nav,-1,d(64));a.setContentView(root);
  }
  void tabs(int active){nav.removeAllViews();String[] names={"خانه","علاقه‌ها","سبد خرید","حساب"};int[] icons={R.drawable.ic_home,R.drawable.ic_heart,R.drawable.ic_bag,R.drawable.ic_user};
-  for(int i=0;i<4;i++){final int j=i;a.flex(nav,button(names[i],icons[i],i==active?a.coral:muted,v->{switch(j){case 0:browse("",0,false);break;case 1:browse("",0,true);break;case 2:a.shop.cart("",0,"");break;default:a.shop.account.show();}}));}
+  for(int i=0;i<4;i++){final int j=i;a.flex(nav,button(names[i],icons[i],i==active?0xffffcca6:0xffbbc5d9,v->{switch(j){case 0:browse("",0,false);break;case 1:browse("",0,true);break;case 2:a.shop.cart("",0,"");break;default:a.shop.account.show();}}));}
  }
  void browse(String q,int order,boolean likes){saved=likes;a.search=q;a.query.setText(q);a.query.clearFocus();a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);a.category=0;a.categoryName="همه محصولات";a.sort=order;a.shop.reset();}
  String includes(){if(!saved)return "";StringBuilder b=new StringBuilder();for(String id:hearts)b.append("&include%5B%5D=").append(id);return b.toString();}
  void hero(){
-  FrameLayout hero=new FrameLayout(a);a.paint(hero,a.ink);hero.setClipToOutline(true);ImageView art=new ImageView(a);art.setScaleType(ImageView.ScaleType.FIT_XY);art.setImageResource(R.drawable.orbit);hero.addView(art,-1,-1);
+  ImageView banner=new ImageView(a);banner.setImageResource(R.drawable.feature);banner.setAdjustViewBounds(true);banner.setScaleType(ImageView.ScaleType.FIT_CENTER);banner.setContentDescription("مشاهده پرفروش‌ترین‌ها");a.paint(banner,a.ink);banner.setClipToOutline(true);banner.setOnClickListener(v->browse("",3,false));a.list.addView(banner,-1,-2);
+  /*a.paint(hero,a.ink);hero.setClipToOutline(true);ImageView art=new ImageView(a);art.setScaleType(ImageView.ScaleType.FIT_XY);art.setImageResource(R.drawable.orbit);hero.addView(art,-1,-1);
   LinearLayout copy=a.box(false);copy.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);copy.setPadding(0,0,d(16),0);
   TextView tag=a.label("منتخب موبینو",12);tag.setTextColor(0xffffb397);copy.addView(tag);TextView title=a.label("پرفروش‌ترین‌ها",19);title.setTextColor(Color.WHITE);title.setPadding(0,0,d(8),d(8));copy.addView(title);
   hero.setOnClickListener(v->browse("",3,false));TextView link=button("  دیدن محصولات  ←  ",0,Color.WHITE,v->hero.performClick());link.setMinHeight(d(36));a.paint(link,a.coral);copy.addView(link);hero.addView(copy,-1,-1);a.list.addView(hero,-1,d(155));
+  */
   LinearLayout chips=a.box(true);chips.setPadding(0,d(12),0,0);for(String name:new String[]{"اپل","سامسونگ","شیائومی","پوکو"}){if(chips.getChildCount()>0)chips.addView(new Space(a),d(6),1);TextView chip=button(name,0,a.ink,v->browse(name.equals("اپل")?"آیفون":name.equals("سامسونگ")?"گلکسی":name,0,false));a.paint(chip,Color.WHITE);a.flex(chips,chip);}a.list.addView(chips);
  }
  boolean start(){pair=null;tabs(saved?1:0);boolean home=!saved&&a.category==0&&a.search.isEmpty()&&a.shop.params().isEmpty()&&a.sort==0;if(home)hero();
