@@ -20,6 +20,7 @@ final class Account {
   parent=null;++a.generation;shop.inCart=true;a.ui.tabs(3);a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label(title,22));
  }
  LinearLayout card(){LinearLayout p=a.box(false);a.paint(p,0xffffffff);int d=a.dp(14);p.setPadding(d,d,d,d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=d;a.list.addView(p,lp);return p;}
+ void wallet(){page("کیف پول");request("action=mba_native&op=panel",data->{if(data.has("login")){panel(data);return;}nonce=data.optString("nonce");new Dashboard(this,data).wallet(0);});}
  void show(){page("حساب کاربری");request("action=mba_native&op=panel",this::panel);}
  void request(String body,Done done){request(body,done,null);}
  void request(String body,Done done,java.util.function.Consumer<String> failure){
@@ -46,7 +47,7 @@ final class Account {
      if(status==403 && body.endsWith("op=panel"))msg=data!=null&&"mba_session_unverified".equals(data.optString("code"))?"ورود در سایت ثبت شده، اما تأیید پیامکی این نشست معتبر نیست. (M01)":r==null?"درخواست حساب مسدود شد. (HTTP 403 / M02)":"سرور دسترسی به حساب را نپذیرفت. (HTTP 403 / M03)";
      if(failure!=null){failure.accept(status==200&&r!=null?(body.contains("sub_action=")?"ارسال پیامک تأیید نشد. کمی بعد دوباره تلاش کنید.":"کد تأیید نشد. آخرین کد پیامک‌شده را بررسی کنید."):msg);return;}
      if(body.contains("op=pay&")||body.contains("op=result&"))msg="وضعیت پرداخت مشخص نیست. پیش از تکرار پرداخت، سفارش را بررسی کنید.";
-     if(body.contains("op=estimate&")||body.contains("op=submit&"))msg=data!=null?data.optString("message",msg):"پاسخ خرید دریافت نشد. پیش از تکرار، سفارش‌های حساب را بررسی کنید.";
+     if(body.contains("op=topup&")||body.contains("op=estimate&")||body.contains("op=submit&"))msg=data!=null?data.optString("message",msg):"پاسخ خرید دریافت نشد. پیش از تکرار، سفارش‌های حساب را بررسی کنید.";
      LinearLayout note=card();note.addView(a.label(msg,15));note.addView(a.action("بررسی دوباره حساب",v->show()));
      if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{jar.getCookieStore().removeAll();show();}));return;
     }
@@ -93,5 +94,5 @@ final class Account {
   new AlertDialog.Builder(a).setTitle("سفارش #"+o.optString("number")).setMessage("پرداخت "+o.optString("total")+" با زرین‌پال؟").setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,k)->{v.setEnabled(false);int id=o.optInt("id");request(op("pay",id),r->{v.setEnabled(true);new Payment(this,id).open(r.optString("url"));});}).show();
  }
  String op(String name,int id){return "action=mba_native&op="+name+"&nonce="+nonce+"&order="+id;}
- void result(int id){page("نتیجه پرداخت");request(op("result",id),r->{LinearLayout p=card();p.addView(a.label(r.optBoolean("paid")?"پرداخت تأیید شد":"پرداخت تأیید نشده است",20));p.addView(a.label("سفارش #"+r.optString("number")+" • "+r.optString("status"),16));if(!r.optBoolean("paid"))p.addView(a.action("استعلام دوباره",v->result(id)));p.addView(a.action("سفارش‌های من",v->{page("سفارش‌های من");request("action=mba_native&op=panel",data->{if(data.has("login")){panel(data);return;}nonce=data.optString("nonce");new Dashboard(this,data).orders(false);});}));});}
+ void result(int id){page("نتیجه پرداخت");request(op("result",id),r->{LinearLayout p=card();p.addView(a.label(r.optBoolean("paid")?"پرداخت تأیید شد":"پرداخت تأیید نشده است",20));p.addView(a.label("سفارش #"+r.optString("number")+" • "+r.optString("status"),16));if(r.optBoolean("topup")){p.addView(a.label(r.optBoolean("credited")?"شارژ در کیف پول ثبت شد":"ثبت شارژ هنوز تأیید نشده است.",15));p.addView(a.action("مشاهده موجودی به‌روز",v->wallet()));}if(!r.optBoolean("paid")||(r.optBoolean("topup")&&!r.optBoolean("credited")))p.addView(a.action("استعلام دوباره",v->result(id)));p.addView(a.action("سفارش‌های من",v->{page("سفارش‌های من");request("action=mba_native&op=panel",data->{if(data.has("login")){panel(data);return;}nonce=data.optString("nonce");new Dashboard(this,data).orders(false);});}));});}
 }

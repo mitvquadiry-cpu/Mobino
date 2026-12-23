@@ -61,7 +61,24 @@ final class Dashboard {
   if(value.isEmpty()){text(p,"موجودی کیف پول در دسترس نیست.",14,a.ui.muted);return;}
   GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{0xff13284a,0xff07645f});g.setCornerRadius(a.dp(22));p.setBackground(g);
   text(p,"موجودی کیف پول",14,0xffccf5ea);text(p,value,23,0xffffffff);
+  p.addView(button("شارژ کیف پول",this::charge));
   if(preview)p.addView(button("مشاهده گردش کیف پول",()->wallet(0)));
+ }
+ void charge(){
+  sub("شارژ کیف پول",()->wallet(0));LinearLayout p=c.card();
+  text(p,"مبلغ هر شارژ: ۱۰ تا ۱۰۰ میلیون تومان",15,a.ink);
+  EditText input=new EditText(a);input.setHint("مبلغ به تومان");input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);p.addView(input);
+  String token=java.util.UUID.randomUUID().toString();
+  p.addView(a.action("ادامه با زرین‌پال",v->{
+   String raw=input.getText().toString().trim();StringBuilder digits=new StringBuilder();
+   for(int i=0;i<raw.length();i++){int n=Character.digit(raw.charAt(i),10);if(n<0){input.setError("فقط عدد وارد کنید");return;}digits.append(n);}
+   if(!digits.toString().matches("[1-9][0-9]{7,8}")||Integer.parseInt(digits.toString())>100000000){input.setError("بین ۱۰ و ۱۰۰ میلیون تومان وارد کنید");return;}
+   int amount=Integer.parseInt(digits.toString());
+   new AlertDialog.Builder(a).setTitle("تأیید مبلغ شارژ").setMessage(java.text.NumberFormat.getIntegerInstance(new java.util.Locale("fa","IR")).format(amount)+" تومان برای شارژ کیف پول پرداخت می‌کنید. این پرداخت جدا از خرید است.").setNegativeButton("انصراف",null).setPositiveButton("پرداخت",(dialog,k)->{
+    v.setEnabled(false);input.setEnabled(false);
+    c.request(c.op("topup",0)+"&amount="+amount+"&token="+token,r->{if(r.optInt("id")<=0||r.optString("url").isEmpty()){text(p,"نسخه اتصال سایت از شارژ پشتیبانی نمی‌کند.",14,a.ink);return;}new Payment(c,r.optInt("id")).open(r.optString("url"));});
+   }).show();
+  }));
  }
  void wallet(int filter){
   sub("کیف پول",this::home);balance(false);

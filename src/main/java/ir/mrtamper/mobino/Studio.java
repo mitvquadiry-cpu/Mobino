@@ -62,7 +62,7 @@ final class Studio {
   LinearLayout chips=a.box(true);chips.setPadding(0,d(12),0,0);for(String name:new String[]{"اپل","سامسونگ","شیائومی","پوکو"}){if(chips.getChildCount()>0)chips.addView(new Space(a),d(6),1);TextView chip=button(name,0,a.ink,v->browse(name.equals("اپل")?"آیفون":name.equals("سامسونگ")?"گلکسی":name,0,false));a.paint(chip,Color.WHITE);a.flex(chips,chip);}a.list.addView(chips);
  }
  boolean home(){return !saved&&a.category==0&&a.search.isEmpty()&&a.shop.params().isEmpty()&&a.sort==0;}
- boolean start(){pair=null;tabs(saved?1:0);boolean home=home();if(home)hero();
+ boolean start(){pair=null;tabs(saved?1:0);boolean home=home();if(home){hero();a.list.addView(button("کیف پول  •  موجودی و شارژ",0,0xff006b61,v->a.shop.account.wallet()));}
   LinearLayout line=a.box(true);a.flex(line,a.label(saved?"علاقه‌مندی‌ها":home?"منتخب اپل و سامسونگ":!a.search.isEmpty()?a.search:a.categoryName,16));
   line.addView(button((home?"منتخب":a.sorts[a.sort])+" ▾",0,a.coral,v->new AlertDialog.Builder(a).setItems(a.sorts,(dlg,i)->{a.sort=i;a.reload();}).show()));a.list.addView(line);
   if(!a.shop.params().isEmpty())a.list.addView(button(a.shop.filterTitle()+"  •  حذف فیلترها ×",0,a.coral,v->a.shop.reset()));
