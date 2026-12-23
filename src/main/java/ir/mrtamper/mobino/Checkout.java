@@ -63,7 +63,6 @@ final class Checkout {
    options(box,d.optJSONObject("rates"),true);options(box,d.optJSONObject("methods"),false);
    TextView total=a.label("مبلغ نهایی: "+d.optString("total"),18);total.setTextColor(0xff006b61);box.addView(total);
    if(!d.optString("issue").isEmpty())box.addView(a.label(d.optString("issue"),14));
-   box.addView(a.ui.button("کیف پول و شارژ  •  حداقل ۱۰ میلیون تومان",0,0xff006b61,v->acc.wallet()));
    if(method.isEmpty()||d.optJSONObject("methods")==null||!d.optJSONObject("methods").has(method))return;
    String url=d.optString("terms");
    if(url.startsWith("https://"))box.addView(a.ui.button("مطالعه قوانین فروشگاه",0,a.ui.muted,v->{try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url)));}catch(android.content.ActivityNotFoundException ignored){}}));

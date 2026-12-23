@@ -57,12 +57,20 @@ final class Dashboard {
   }
  }
  void balance(boolean preview){
-  String value=data.optString("balance");LinearLayout p=c.card();
+  String value=data.isNull("balance")?"":data.optString("balance").trim();LinearLayout p=c.card();
   if(value.isEmpty()){text(p,"موجودی کیف پول در دسترس نیست.",14,a.ui.muted);return;}
   GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{0xff13284a,0xff07645f});g.setCornerRadius(a.dp(22));p.setBackground(g);
-  text(p,"موجودی کیف پول",14,0xffccf5ea);text(p,value,23,0xffffffff);
-  p.addView(button("شارژ کیف پول",this::charge));
-  if(preview)p.addView(button("مشاهده گردش کیف پول",()->wallet(0)));
+  text(p,"کیف پول من",18,0xffffffff).setTypeface(a.ui.bold);
+  if(value.isEmpty()){
+   text(p,"موجودی در دسترس نیست.",14,0xffccf5ea);
+   p.addView(button("دریافت دوباره موجودی",c::wallet));return;
+  }
+  text(p,"موجودی قابل استفاده",14,0xffccf5ea);text(p,value,23,0xffffffff);
+  p.addView(button("افزایش موجودی",this::charge));
+  if(preview){
+   LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=a.dp(8);
+   p.addView(button("تاریخچه تراکنش‌ها",()->wallet(0)),gap);
+  }
  }
  void charge(){
   sub("شارژ کیف پول",()->wallet(0));LinearLayout p=c.card();
