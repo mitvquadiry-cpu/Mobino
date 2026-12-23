@@ -46,6 +46,7 @@ final class Account {
      if(status==403 && body.endsWith("op=panel"))msg=data!=null&&"mba_session_unverified".equals(data.optString("code"))?"ورود در سایت ثبت شده، اما تأیید پیامکی این نشست معتبر نیست. (M01)":r==null?"درخواست حساب مسدود شد. (HTTP 403 / M02)":"سرور دسترسی به حساب را نپذیرفت. (HTTP 403 / M03)";
      if(failure!=null){failure.accept(status==200&&r!=null?(body.contains("sub_action=")?"ارسال پیامک تأیید نشد. کمی بعد دوباره تلاش کنید.":"کد تأیید نشد. آخرین کد پیامک‌شده را بررسی کنید."):msg);return;}
      if(body.contains("op=pay&")||body.contains("op=result&"))msg="وضعیت پرداخت مشخص نیست. پیش از تکرار پرداخت، سفارش را بررسی کنید.";
+     if(body.contains("op=estimate&")||body.contains("op=submit&"))msg=data!=null?data.optString("message",msg):"پاسخ خرید دریافت نشد. پیش از تکرار، سفارش‌های حساب را بررسی کنید.";
      LinearLayout note=card();note.addView(a.label(msg,15));note.addView(a.action("بررسی دوباره حساب",v->show()));
      if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{jar.getCookieStore().removeAll();show();}));return;
     }

@@ -35,8 +35,7 @@ final class CartView {
   for(int i=0;i<items.length();i++)item(items.getJSONObject(i));
   LinearLayout summary=card();line(summary,"جمع فعلی سبد",14,a.ui.muted);
   line(summary,shop.total(data.getJSONObject("totals"),"total_price"),21,teal);
-  line(summary,"در نسخه آزمایشی امکان ثبت سفارش جدید نیست.",13,a.ui.muted);
-  summary.addView(new Space(a),1,d(12));summary.addView(a.action("ادامه خرید",v->a.reload()));
+  summary.addView(new Space(a),1,d(12));summary.addView(a.action("تکمیل خرید و ثبت سفارش",v->new Checkout(shop,items).start()));
   TextView orders=a.ui.button("مشاهده سفارش‌های قبلی",0,teal,v->shop.account.show());orders.setTextSize(14);a.list.addView(orders,-1,-2);
  }
  void item(JSONObject o)throws Exception{
