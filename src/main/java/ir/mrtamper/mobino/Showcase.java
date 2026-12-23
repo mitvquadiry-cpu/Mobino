@@ -26,7 +26,7 @@ final class Showcase {
    Collections.addAll(ids,skus);end++;
   }
   final int stop=end;
-  TextView busy=a.label("دریافت گوشی‌ها…",14);a.list.addView(busy);
+  TextView busy=a.label("دریافت گوشی‌ها…",14);busy.setTag("catalog-loading");busy.setGravity(android.view.Gravity.CENTER);a.list.addView(busy);
   a.fetch("products?per_page=60&sku="+android.text.TextUtils.join(",",ids),(rows,pages)->{
    a.list.removeView(busy);HashMap<String,JSONObject> available=new HashMap<>();
    for(int i=0;i<rows.length();i++){
@@ -46,6 +46,6 @@ final class Showcase {
    a.scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{
     if(y>oy&&more.getParent()!=null&&a.ui.home()&&!a.shop.inCart&&y+v.getHeight()+a.dp(240)>=more.getTop())more.performClick();
    });
-  },a::reload);
+  },()->{a.list.removeView(busy);next();});
  }
 }

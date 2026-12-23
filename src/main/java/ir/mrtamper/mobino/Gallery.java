@@ -44,13 +44,16 @@ final class Gallery {
   });return v;
  }
  void card(JSONObject o){
-  String name=a.clean(o.optString("name")),id=o.optString("id");LinearLayout row=a.box(true);a.paint(row,Color.WHITE);row.setPadding(d(10),d(14),d(8),d(14));
-  ImageView art=photo(o,112);art.setPadding(d(5),d(5),d(5),d(5));row.addView(art,d(104),d(116));LinearLayout info=a.box(false);a.flex(row,info);
+  String name=a.clean(o.optString("name")),id=o.optString("id");int width=a.getResources().getConfiguration().screenWidthDp;
+  boolean compact=width<350||a.getResources().getConfiguration().fontScale>1.3f;
+  int size=width>=600?144:width>=410?116:96;
+  LinearLayout row=a.box(!compact);a.paint(row,Color.WHITE);row.setElevation(d(1));row.setPadding(d(10),d(12),d(10),d(12));
+  ImageView art=photo(o,112);art.setPadding(d(5),d(5),d(5),d(5));LinearLayout info=a.box(false);if(compact)row.addView(info,-1,-2);else a.flex(row,info);
   TextView title=a.label(name,15);title.setTypeface(a.ui.bold);title.setMaxLines(3);title.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(title);
   TextView price=a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",15);price.setTypeface(a.ui.bold);price.setTextColor(0xff126f65);info.addView(price);
   LinearLayout controls=a.box(true);String more="مشخصات و خرید";TextView open=a.ui.button(more,0,a.ink,v->row.performClick());a.paint(open,0xffeef2fc);a.flex(controls,open);
   Studio ui=a.ui;TextView heart=ui.button("",R.drawable.ic_heart,ui.hearts.contains(id)?a.coral:ui.muted,v->{if(!ui.hearts.remove(id))ui.hearts.add(id);ui.prefs.edit().putStringSet("liked",new HashSet<>(ui.hearts)).apply();((TextView)v).getCompoundDrawables()[1].setTint(ui.hearts.contains(id)?a.coral:ui.muted);if(ui.saved)a.reload();});heart.setContentDescription("علاقه‌مندی");controls.addView(heart,d(44),d(46));info.addView(controls);
-  art.setLayoutParams(new LinearLayout.LayoutParams(d(100),d(112)));row.removeView(art);LinearLayout side=a.box(false);side.addView(art);side.addView(compare.button(o),-1,-2);row.addView(side,0,new LinearLayout.LayoutParams(d(100),-2));
+  LinearLayout side=a.box(false);side.addView(art,-1,d(compact?150:size+12));side.addView(compare.button(o),-1,-2);row.addView(side,0,new LinearLayout.LayoutParams(compact?-1:d(size),-2));
   row.setOnClickListener(v->detail(o));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=d(12);a.list.addView(row,lp);
  }
  void categories(String[] names,java.util.function.IntConsumer pick){

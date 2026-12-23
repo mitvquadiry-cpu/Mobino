@@ -27,21 +27,26 @@ final class Studio {
   if(icon!=0){Drawable img=a.getDrawable(icon).mutate();img.setTint(color);img.setBounds(0,0,d(21),d(21));t.setCompoundDrawables(null,img,null,null);}
   t.setOnClickListener(click);return t;
  }
+ final ConnectionBar connection=new ConnectionBar();
  void mount(){
   LinearLayout root=a.box(false);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setBackgroundColor(0xfff6f7fa);
-  root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(d(14),i.getSystemWindowInsetTop(),d(14),i.getSystemWindowInsetBottom());return i;});
+  int width=a.getResources().getConfiguration().screenWidthDp;
+  int pad=d(Math.max(width<360?10:16,(width-760)/2));
+  root.setPadding(pad,0,pad,d(6));
+  root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(pad+i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),pad+i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()+d(6));return i;});
+  connection.mount(a,root);
   root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-  LinearLayout head=a.box(true);ImageView logo=new ImageView(a);logo.setImageResource(R.drawable.logo);head.addView(logo,d(37),d(37));
-  TextView title=a.label("موبینو",24);title.setOnClickListener(v->browse("",0,false));a.flex(head,title);
+  LinearLayout head=a.box(true);head.setPadding(0,d(5),0,d(5));ImageView logo=new ImageView(a);logo.setImageResource(R.drawable.logo);head.addView(logo,d(37),d(37));
+  TextView title=a.label("موبینو",width<360?20:23);title.setSingleLine();title.setAutoSizeTextTypeUniformWithConfiguration(14,23,1,android.util.TypedValue.COMPLEX_UNIT_SP);title.setOnClickListener(v->browse("",0,false));a.flex(head,title);
   head.addView(button("",R.drawable.ic_grid,a.ink,v->a.categories(1)),d(48),d(48));((TextView)head.getChildAt(2)).setContentDescription("دسته‌بندی‌ها");head.addView(button("مقایسه",0,0xff126f65,v->a.gallery.compare.show()));root.addView(head);
-  LinearLayout bar=a.box(true);a.paint(bar,Color.WHITE);a.query=new EditText(a);a.query.setBackground(null);a.query.setHint("جست‌وجوی گوشی یا برند…");a.query.setHintTextColor(muted);a.query.setTextColor(a.ink);a.query.setTypeface(font);a.query.setTextSize(14);a.query.setSingleLine();a.query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+  LinearLayout bar=a.box(true);a.paint(bar,Color.WHITE);a.query=new EditText(a);a.query.setBackground(null);bar.setElevation(d(1));a.query.setHint(width<370?"جست‌وجو…":"جست‌وجوی گوشی یا برند…");a.query.setHintTextColor(muted);a.query.setTextColor(a.ink);a.query.setTypeface(font);a.query.setTextSize(14);a.query.setSingleLine();a.query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
   TextView go=button("",R.drawable.ic_search,muted,v->browse(a.query.getText().toString().trim(),0,false));go.setContentDescription("جست‌وجو");bar.addView(go,d(46),d(48));a.flex(bar,a.query);
   a.query.setOnEditorActionListener((v,id,e)->go.performClick());TextView filters=button("",R.drawable.ic_sliders,Color.WHITE,v->a.shop.filters());filters.setContentDescription("فیلترها");a.paint(filters,a.ink);bar.addView(filters,d(48),d(48));root.addView(bar);
   a.scroll=new ScrollView(a);a.list=a.box(false);a.list.setPadding(0,d(14),0,d(16));a.scroll.addView(a.list);root.addView(a.scroll,new LinearLayout.LayoutParams(-1,0,1));
-  nav=a.box(true);a.paint(nav,a.ink);root.addView(nav,-1,d(64));a.setContentView(root);
+  nav=a.box(true);a.paint(nav,a.ink);nav.setMinimumHeight(d(62));nav.setElevation(d(3));root.addView(nav,-1,-2);a.setContentView(root);
  }
  void tabs(int active){nav.removeAllViews();String[] names={"خانه","علاقه‌ها","سبد خرید","حساب"};int[] icons={R.drawable.ic_home,R.drawable.ic_heart,R.drawable.ic_bag,R.drawable.ic_user};
-  for(int i=0;i<4;i++){final int j=i;a.flex(nav,button(names[i],icons[i],i==active?0xffffcca6:0xffbbc5d9,v->{switch(j){case 0:browse("",0,false);break;case 1:browse("",0,true);break;case 2:a.shop.cart("",0,"");break;default:a.shop.account.show();}}));}
+  connection.reset();for(int i=0;i<4;i++){final int j=i;TextView tab=button(names[i],icons[i],i==active?0xffffcca6:0xffbbc5d9,v->{switch(j){case 0:browse("",0,false);break;case 1:browse("",0,true);break;case 2:a.shop.cart("",0,"");break;default:a.shop.account.show();}});tab.setCompoundDrawablePadding(d(3));tab.setTextSize(11);tab.setPadding(d(2),d(6),d(2),d(6));if(i==active){tab.setTypeface(bold);a.paint(tab,0xff23365d);}a.flex(nav,tab);}
  }
  void browse(String q,int order,boolean likes){saved=likes;a.search=q;a.query.setText(q);a.query.clearFocus();a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);a.category=0;a.categoryName="همه محصولات";a.sort=order;a.shop.reset();}
  String includes(){if(!saved)return "";StringBuilder b=new StringBuilder();for(String id:hearts)b.append("&include%5B%5D=").append(id);return b.toString();}
@@ -68,5 +73,5 @@ final class Studio {
   TextView like=button(hearts.contains(id)?"♥":"♡",0,a.coral,v->{if(!hearts.remove(id))hearts.add(id);prefs.edit().putStringSet("liked",new HashSet<>(hearts)).apply();((TextView)v).setText(hearts.contains(id)?"♥":"♡");if(saved)a.reload();});like.setContentDescription("علاقه‌مندی: "+name);like.setTextSize(23);a.paint(like,0xecffffff);photo.addView(like,new FrameLayout.LayoutParams(d(44),d(44),Gravity.LEFT|Gravity.TOP));tile.addView(photo,-1,d(144));
   TextView title=a.label(name,13);title.setLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(title);TextView money=a.label(cost,14);money.setTypeface(bold);money.setTextColor(a.coral);money.setGravity(Gravity.LEFT);money.setPadding(d(10),0,d(10),d(12));tile.addView(money);return tile;
  }
- void error(Runnable retry,String detail){new AlertDialog.Builder(a).setMessage("دریافت اطلاعات فروشگاه انجام نشد.\n"+detail).setPositiveButton("تلاش دوباره",(d,w)->retry.run()).setNegativeButton("بستن",null).show();}
+ void error(Runnable retry,String detail){connection.failed(retry);}
 }
