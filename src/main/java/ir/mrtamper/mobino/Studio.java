@@ -33,7 +33,7 @@ final class Studio {
   root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   LinearLayout head=a.box(true);ImageView logo=new ImageView(a);logo.setImageResource(R.drawable.logo);head.addView(logo,d(37),d(37));
   TextView title=a.label("موبینو",24);title.setOnClickListener(v->browse("",0,false));a.flex(head,title);
-  head.addView(button("",R.drawable.ic_grid,a.ink,v->a.categories(1)),d(48),d(48));((TextView)head.getChildAt(2)).setContentDescription("دسته‌بندی‌ها");root.addView(head);
+  head.addView(button("",R.drawable.ic_grid,a.ink,v->a.categories(1)),d(48),d(48));((TextView)head.getChildAt(2)).setContentDescription("دسته‌بندی‌ها");head.addView(button("مقایسه",0,0xff126f65,v->a.gallery.compare.show()));root.addView(head);
   LinearLayout bar=a.box(true);a.paint(bar,Color.WHITE);a.query=new EditText(a);a.query.setBackground(null);a.query.setHint("جست‌وجوی گوشی یا برند…");a.query.setHintTextColor(muted);a.query.setTextColor(a.ink);a.query.setTypeface(font);a.query.setTextSize(14);a.query.setSingleLine();a.query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
   TextView go=button("",R.drawable.ic_search,muted,v->browse(a.query.getText().toString().trim(),0,false));go.setContentDescription("جست‌وجو");bar.addView(go,d(46),d(48));a.flex(bar,a.query);
   a.query.setOnEditorActionListener((v,id,e)->go.performClick());TextView filters=button("",R.drawable.ic_sliders,Color.WHITE,v->a.shop.filters());filters.setContentDescription("فیلترها");a.paint(filters,a.ink);bar.addView(filters,d(48),d(48));root.addView(bar);
@@ -46,7 +46,7 @@ final class Studio {
  void browse(String q,int order,boolean likes){saved=likes;a.search=q;a.query.setText(q);a.query.clearFocus();a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);a.category=0;a.categoryName="همه محصولات";a.sort=order;a.shop.reset();}
  String includes(){if(!saved)return "";StringBuilder b=new StringBuilder();for(String id:hearts)b.append("&include%5B%5D=").append(id);return b.toString();}
  void hero(){
-  ImageView banner=new ImageView(a);banner.setImageResource(R.drawable.feature);banner.setAdjustViewBounds(true);banner.setScaleType(ImageView.ScaleType.FIT_CENTER);banner.setContentDescription("مشاهده پرفروش‌ترین‌ها");a.paint(banner,a.ink);banner.setClipToOutline(true);banner.setOnClickListener(v->browse("",3,false));a.list.addView(banner,-1,-2);
+  ImageView banner=new ImageView(a);banner.setImageResource(R.drawable.feature);banner.setAdjustViewBounds(true);banner.setScaleType(ImageView.ScaleType.FIT_CENTER);banner.setContentDescription("پرچم‌دارها؛ نمایش پرفروش‌ترین‌ها");a.paint(banner,a.ink);banner.setClipToOutline(true);banner.setOnClickListener(v->browse("",3,false));a.list.addView(banner,-1,-2);
   /*a.paint(hero,a.ink);hero.setClipToOutline(true);ImageView art=new ImageView(a);art.setScaleType(ImageView.ScaleType.FIT_XY);art.setImageResource(R.drawable.orbit);hero.addView(art,-1,-1);
   LinearLayout copy=a.box(false);copy.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);copy.setPadding(0,0,d(16),0);
   TextView tag=a.label("منتخب موبینو",12);tag.setTextColor(0xffffb397);copy.addView(tag);TextView title=a.label("پرفروش‌ترین‌ها",19);title.setTextColor(Color.WHITE);title.setPadding(0,0,d(8),d(8));copy.addView(title);
@@ -54,9 +54,10 @@ final class Studio {
   */
   LinearLayout chips=a.box(true);chips.setPadding(0,d(12),0,0);for(String name:new String[]{"اپل","سامسونگ","شیائومی","پوکو"}){if(chips.getChildCount()>0)chips.addView(new Space(a),d(6),1);TextView chip=button(name,0,a.ink,v->browse(name.equals("اپل")?"آیفون":name.equals("سامسونگ")?"گلکسی":name,0,false));a.paint(chip,Color.WHITE);a.flex(chips,chip);}a.list.addView(chips);
  }
- boolean start(){pair=null;tabs(saved?1:0);boolean home=!saved&&a.category==0&&a.search.isEmpty()&&a.shop.params().isEmpty()&&a.sort==0;if(home)hero();
-  LinearLayout line=a.box(true);a.flex(line,a.label(saved?"علاقه‌مندی‌ها":home?"تازه‌های موبینو":!a.search.isEmpty()?a.search:a.categoryName,16));
-  line.addView(button(a.sorts[a.sort]+" ▾",0,a.coral,v->new AlertDialog.Builder(a).setItems(a.sorts,(dlg,i)->{a.sort=i;a.reload();}).show()));a.list.addView(line);
+ boolean home(){return !saved&&a.category==0&&a.search.isEmpty()&&a.shop.params().isEmpty()&&a.sort==0;}
+ boolean start(){pair=null;tabs(saved?1:0);boolean home=home();if(home)hero();
+  LinearLayout line=a.box(true);a.flex(line,a.label(saved?"علاقه‌مندی‌ها":home?"پرچم‌دارهای موبینو":!a.search.isEmpty()?a.search:a.categoryName,16));
+  line.addView(button((home?"منتخب":a.sorts[a.sort])+" ▾",0,a.coral,v->new AlertDialog.Builder(a).setItems(a.sorts,(dlg,i)->{a.sort=i;a.reload();}).show()));a.list.addView(line);
   if(!a.shop.params().isEmpty())a.list.addView(button(a.shop.filterTitle()+"  •  حذف فیلترها ×",0,a.coral,v->a.shop.reset()));
   if(saved&&hearts.isEmpty()){a.list.addView(a.label("برای نگه داشتن گوشی‌های دلخواهت، قلب روی کارت را بزن.",15));a.list.addView(a.action("گشت‌وگذار در فروشگاه",v->browse("",0,false)));return false;}return true;
  }

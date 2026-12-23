@@ -11,7 +11,8 @@ import java.util.*;
 final class Gallery {
  final MainActivity a;
  JSONArray db;
- Gallery(MainActivity activity){a=activity;}
+ final Compare compare;
+ Gallery(MainActivity activity){a=activity;compare=new Compare(activity,this);}
  int d(int x){return a.dp(x);}
  synchronized JSONObject record(JSONObject o) throws Exception {
   if(db==null)try(BufferedReader r=new BufferedReader(new InputStreamReader(a.getAssets().open("collection.json"),"UTF-8"))){db=new JSONArray(r.readLine());}
@@ -49,6 +50,7 @@ final class Gallery {
   TextView price=a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",15);price.setTypeface(a.ui.bold);price.setTextColor(0xff126f65);info.addView(price);
   LinearLayout controls=a.box(true);String more="مشخصات و خرید";TextView open=a.ui.button(more,0,a.ink,v->row.performClick());a.paint(open,0xffeef2fc);a.flex(controls,open);
   Studio ui=a.ui;TextView heart=ui.button("",R.drawable.ic_heart,ui.hearts.contains(id)?a.coral:ui.muted,v->{if(!ui.hearts.remove(id))ui.hearts.add(id);ui.prefs.edit().putStringSet("liked",new HashSet<>(ui.hearts)).apply();((TextView)v).getCompoundDrawables()[1].setTint(ui.hearts.contains(id)?a.coral:ui.muted);if(ui.saved)a.reload();});heart.setContentDescription("علاقه‌مندی");controls.addView(heart,d(44),d(46));info.addView(controls);
+  art.setLayoutParams(new LinearLayout.LayoutParams(d(100),d(112)));row.removeView(art);LinearLayout side=a.box(false);side.addView(art);side.addView(compare.button(o),-1,-2);row.addView(side,0,new LinearLayout.LayoutParams(d(100),-2));
   row.setOnClickListener(v->detail(o));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=d(12);a.list.addView(row,lp);
  }
  void categories(String[] names,java.util.function.IntConsumer pick){
@@ -57,7 +59,7 @@ final class Gallery {
  }
  void detail(JSONObject o){
   LinearLayout page=a.box(false);page.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);page.setBackgroundColor(Color.WHITE);page.setPadding(d(16),d(8),d(16),d(12));AlertDialog dialog=new AlertDialog.Builder(a).setView(page).create();
-  LinearLayout top=a.box(true);a.flex(top,a.label("جزئیات محصول",18));top.addView(a.ui.button("بازگشت",0,a.coral,v->dialog.dismiss()));page.addView(top);
+  LinearLayout top=a.box(true);a.flex(top,a.label("جزئیات محصول",18));top.addView(compare.button(o));top.addView(a.ui.button("بازگشت",0,a.coral,v->dialog.dismiss()));page.addView(top);
   ScrollView scroll=new ScrollView(a);LinearLayout content=a.box(false);scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));content.addView(photo(o,300),-1,d(248));content.addView(a.label(a.clean(o.optString("name")),19));content.addView(a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",17));
   LinearLayout body=a.box(false);content.addView(body);a.shop.purchase(content,o,dialog);if(content.getChildCount()>4){View buy=content.getChildAt(3);content.removeView(buy);page.addView(buy,-1,-2);}
   render(body,o,null);dialog.show();dialog.getWindow().setLayout(-1,-1);
@@ -67,8 +69,12 @@ final class Gallery {
   body.removeAllViews();Set<String> texts=new LinkedHashSet<>();for(String key:new String[]{"short_description","description"}){String value=a.clean(o.optString(key).replaceAll("(?i)</(td|th|tr|li)>","<br>"));if(!value.isEmpty())texts.add(value);}
   if(entry!=null&&!entry.optString("desc").isEmpty()){String desc=entry.optString("desc");if(!android.text.TextUtils.join(" ",texts).contains(desc))texts.add(desc);}
   body.addView(a.label("معرفی محصول",18));if(texts.isEmpty())texts.add("توضیحی برای این محصول دریافت نشد.");for(String s:texts){TextView text=a.label(s,15);text.setLineSpacing(d(5),1);text.setTextIsSelectable(true);body.addView(text);}
+  Map<String,String> specs=specifications(o,entry);
+  if(!specs.isEmpty())body.addView(a.label("مشخصات فنی",18));int n=0;for(String k:specs.keySet()){LinearLayout line=a.box(true);a.flex(line,a.label(k,13));a.flex(line,a.label(specs.get(k),14));if(n++%2==0)a.paint(line,0xfff4f6fb);body.addView(line);}
+ }
+ Map<String,String> specifications(JSONObject o,JSONObject entry){
   Map<String,String> specs=new LinkedHashMap<>();JSONArray attrs=o.optJSONArray("attributes");for(int i=0;attrs!=null&&i<attrs.length();i++){JSONObject attr=attrs.optJSONObject(i);if(attr==null)continue;JSONArray terms=attr.optJSONArray("terms");List<String> values=new ArrayList<>();for(int j=0;terms!=null&&j<terms.length();j++){JSONObject term=terms.optJSONObject(j);if(term!=null)values.add(a.clean(term.optString("name")));}if(!values.isEmpty())specs.put(attr.optString("name"),android.text.TextUtils.join("، ",values));}
   JSONObject facts=entry==null?null:entry.optJSONObject("facts");if(facts!=null)for(Iterator<String> it=facts.keys();it.hasNext();){String k=it.next();specs.putIfAbsent(k,facts.optString(k));}
-  if(!o.optString("sku").isEmpty())specs.put("شناسه کالا",o.optString("sku"));if(!specs.isEmpty())body.addView(a.label("مشخصات فنی",18));int n=0;for(String k:specs.keySet()){LinearLayout line=a.box(true);a.flex(line,a.label(k,13));a.flex(line,a.label(specs.get(k),14));if(n++%2==0)a.paint(line,0xfff4f6fb);body.addView(line);}
+  if(!o.optString("sku").isEmpty())specs.put("شناسه کالا",o.optString("sku"));return specs;
  }
 }

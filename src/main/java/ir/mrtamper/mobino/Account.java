@@ -1,65 +1,46 @@
 package ir.mrtamper.mobino;
-import android.net.Uri;
+import android.app.*;
 import android.content.Intent;
-import android.widget.EditText;
-import android.text.InputType;
-import android.view.View;
-import org.json.*;
-import java.net.*;
-import java.io.*;
-import java.util.StringJoiner;
+import android.net.Uri;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import org.json.JSONArray;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 final class Account {
  final NativeShop shop;
  final MainActivity a;
- final String site="https://mobile.mr-tamper.ir/";
- String code="";
  Account(NativeShop s){shop=s;a=s.a;}
- void open(String target,String basket){
-  Uri.Builder u=Uri.parse(site).buildUpon().appendQueryParameter("mba_go",target);
-  if(basket!=null)u.appendQueryParameter("basket",basket);
-  try{a.startActivity(new Intent(Intent.ACTION_VIEW,u.build()));}catch(Exception e){shop.toast("مرورگر در دسترس نیست");}
+ void show(){open(false,0);}
+ void checkout(JSONArray unused){open(true,0);}
+ private boolean store(Uri u){return "https".equals(u.getScheme())&&"mobile.mr-tamper.ir".equals(u.getEncodedAuthority());}
+ private boolean gateway(Uri u){return "https".equals(u.getScheme())&&Arrays.asList("www.zarinpal.com","zarinpal.com","payment.zarinpal.com").contains(u.getEncodedAuthority())&&u.getPath()!=null&&u.getPath().startsWith("/pg/StartPay/");}
+ void open(boolean cart,int add){
+  Dialog panel=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);
+  LinearLayout root=a.box(false);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setBackgroundColor(0xfff6f7fb);
+  LinearLayout bar=a.box(true);a.paint(bar,a.ink);
+  TextView title=a.label(cart?"سبد خرید":"حساب موبینو",18);title.setTextColor(0xffffffff);a.flex(bar,title);
+  bar.addView(a.ui.button("بازگشت به فروشگاه",0,0xffffcca6,v->panel.dismiss()));root.addView(bar);
+  ProgressBar progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);root.addView(progress,-1,a.dp(4));
+  WebView web=new WebView(a);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+  WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setCacheMode(WebSettings.LOAD_NO_CACHE);settings.setUserAgentString(settings.getUserAgentString()+" MobinoAndroid/1.6");
+  CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+  web.setWebChromeClient(new WebChromeClient(){public void onProgressChanged(WebView v,int n){progress.setProgress(n);progress.setVisibility(n==100?View.GONE:View.VISIBLE);}});
+  web.setWebViewClient(new WebViewClient(){
+   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(!r.isForMainFrame())return !store(u);
+    if(store(u))return false;
+    if(gateway(u)&&"GET".equals(r.getMethod())){
+     new AlertDialog.Builder(a).setTitle("پرداخت امن در زرین‌پال").setMessage("برای پرداخت به مرورگر می‌روید. نتیجه پرداخت در سایت فروشگاه نمایش داده می‌شود.").setNegativeButton("انصراف",null).setPositiveButton("رفتن به درگاه",(d,i)->{try{a.startActivity(new Intent(Intent.ACTION_VIEW,u));panel.dismiss();}catch(Exception ex){shop.toast("مرورگر در دسترس نیست");}}).show();
+    }else shop.toast("این مقصد در فهرست درگاه‌های مجاز نیست");return true;
+   }
+   public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(r.isForMainFrame()&&!store(r.getUrl()))return new WebResourceResponse("text/plain","UTF-8",new java.io.ByteArrayInputStream("انتقال پشتیبانی نمی‌شود".getBytes(StandardCharsets.UTF_8)));return null;}
+   public void onPageFinished(WebView v,String url){CookieManager.getInstance().flush();}
+   public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())shop.toast("ارتباط برقرار نشد. قبل از تکرار خرید، سبد را بررسی کنید.");}
+  });
+  panel.setContentView(root);panel.setOnDismissListener(d->{web.stopLoading();root.removeView(web);web.destroy();});panel.show();panel.getWindow().setLayout(-1,-1);
+  String url=MainActivity.SITE+"?mba_screen="+(cart?"cart":"account");
+  if(add>0)web.postUrl(url,("add-to-cart="+add+"&quantity=1").getBytes(StandardCharsets.UTF_8));else web.loadUrl(url);
  }
- void checkout(JSONArray items){
-  StringJoiner rows=new StringJoiner(",");
-  try{if(items.length()>50)throw new IOException();
-   for(int i=0;i<items.length();i++){JSONObject o=items.getJSONObject(i);rows.add(o.getInt("id")+":"+o.getInt("quantity"));}
-   open("checkout",rows.toString());
-  }catch(Exception e){shop.toast("انتقال سبد ممکن نیست؛ حداکثر ۵۰ ردیف مجاز است.");}
- }
- void show(){shop.inCart=true;++a.generation;a.list.removeAllViews();a.scroll.scrollTo(0,0);
-  a.list.addView(a.label("حساب موبینو",22));
-  if(code.isEmpty()){
-   a.list.addView(a.label("در مرورگر وارد شوید و کد خصوصی مشاهده حساب را بگیرید. این کد با پیامک ورود فرق دارد و فقط ۱۵ دقیقه معتبر است.",15));
-   a.list.addView(a.action("ورود پیامکی و دریافت کد در مرورگر",v->open("pair",null)));
-   EditText field=new EditText(a);field.setHint("کد خصوصی حساب");field.setSingleLine();field.setSaveEnabled(false);field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);a.list.addView(field);
-   a.list.addView(a.action("نمایش حساب",v->{String key=field.getText().toString().trim();if(!key.matches("[0-9a-f]{48}")){shop.toast("کد خصوصی را کامل وارد کنید");return;}field.setText("");code=key;show();}));
-  }else{
-   a.list.addView(a.action("تازه‌سازی",v->show()));
-   a.list.addView(a.action("قطع دسترسی برنامه",v->{String key=code;code="";show();load(key,true);}));
-  }
-  a.list.addView(a.label("خدمات سایت در مرورگر",16));
-  a.list.addView(a.action("ویرایش حساب",v->open("profile",null)));
-  a.list.addView(a.action("پیگیری و جزئیات سفارش‌ها",v->open("orders",null)));
-  a.list.addView(a.action("شارژ کیف پول",v->open("wallet",null)));
-  if(!code.isEmpty())load(code,false);
- }
- void load(String key,boolean revoke){int ticket=a.generation;
-  shop.worker.execute(()->{try{
-   HttpURLConnection c=(HttpURLConnection)new URL(a.summaryUrl()).openConnection();
-   try{c.setRequestMethod("POST");c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("X-Mobino-Read",key);
-    c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");c.setDoOutput(true);try(OutputStream out=c.getOutputStream()){out.write((revoke?"revoke=1":"revoke=0").getBytes("UTF-8"));}
-    if(c.getResponseCode()!=200)throw new IOException();
-    try(BufferedReader in=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder text=new StringBuilder();String line;while((line=in.readLine())!=null)text.append(line);JSONObject data=new JSONObject(text.toString());
-     if(revoke){if(!data.getBoolean("ok"))throw new IOException();return;}
-     String name=data.getString("name");JSONArray orders=data.getJSONArray("orders"),tx=data.getJSONArray("transactions");
-     a.runOnUiThread(()->{if(ticket!=a.generation||a.isDestroyed())return;
-      a.list.addView(a.label(name,20),1);a.list.addView(a.label(data.isNull("balance")?"موجودی در دسترس نیست":"موجودی: "+data.optString("balance"),17),2);
-      section("آخرین سفارش‌ها",orders);section("گردش اخیر کیف پول",tx);
-     });
-    }
-   }finally{c.disconnect();}
-  }catch(Exception e){a.runOnUiThread(()->{if(a.isDestroyed())return;if(revoke){shop.toast("خروج محلی انجام شد؛ لغو سمت سرور تأیید نشد. از سایت نیز خارج شوید.");return;}if(ticket==a.generation){code="";show();shop.toast("کد یا اتصال افزونه را بررسی کنید.");}});}});
- }
- void section(String title,JSONArray rows){a.list.addView(a.label(title,19));if(rows.length()==0)a.list.addView(a.label("موردی برای نمایش نیست",14));for(int i=0;i<rows.length();i++)a.list.addView(a.label(rows.optString(i),15));}
 }
