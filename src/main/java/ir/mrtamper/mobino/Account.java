@@ -11,6 +11,8 @@ final class Account {
  final NativeShop shop; final MainActivity a;
  final CookieManager jar=new CookieManager(null,CookiePolicy.ACCEPT_ORIGINAL_SERVER);
  final URI endpoint=URI.create(MainActivity.SITE+"wp-admin/admin-ajax.php");
+ long resendAt;
+ boolean sending;
  String nonce="";
  Account(NativeShop s){shop=s;a=s.a;}
  interface Done {void accept(JSONObject data);}
@@ -19,10 +21,11 @@ final class Account {
  }
  LinearLayout card(){LinearLayout p=a.box(false);a.paint(p,0xffffffff);int d=a.dp(14);p.setPadding(d,d,d,d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=d;a.list.addView(p,lp);return p;}
  void show(){page("حساب کاربری");request("action=mba_native&op=panel",this::panel);}
- void request(String body,Done done){
+ void request(String body,Done done){request(body,done,null);}
+ void request(String body,Done done,java.util.function.Consumer<String> failure){
   int ticket=++a.generation;ProgressBar progress=new ProgressBar(a);a.list.addView(progress);
   shop.worker.execute(()->{
-   JSONObject result=null;
+   JSONObject result=null;int code=0;
    try{
     HttpURLConnection c=(HttpURLConnection)endpoint.toURL().openConnection();
     try{
@@ -30,17 +33,20 @@ final class Account {
      c.setRequestProperty("User-Agent","Android MobinoAndroid/1");c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");
      for(java.util.Map.Entry<String,java.util.List<String>> h:jar.get(endpoint,java.util.Collections.emptyMap()).entrySet())c.setRequestProperty(h.getKey(),String.join("; ",h.getValue()));
      try(OutputStream out=c.getOutputStream()){out.write(body.getBytes("UTF-8"));}
-     int status=c.getResponseCode();jar.put(endpoint,c.getHeaderFields());
-     if(status==403)jar.getCookieStore().removeAll();
+     int status=code=c.getResponseCode();jar.put(endpoint,c.getHeaderFields());
      if(status==200){try(BufferedReader in=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null)b.append(line);result=new JSONObject(b.toString());}}
     }finally{c.disconnect();}
    }catch(Exception ignored){}
-   JSONObject r=result;a.runOnUiThread(()->{
+   final int status=code;JSONObject r=result;a.runOnUiThread(()->{
+    if(failure!=null)sending=false;
     if(a.isDestroyed())return;a.list.removeView(progress);if(ticket!=a.generation)return;
     JSONObject data=r==null?null:r.optJSONObject("data");
     if(r==null||!r.optBoolean("success")){
-     a.list.addView(a.label(data==null?"درخواست تأیید نشد. پیش از تکرار پرداخت، وضعیت سفارش را بررسی کنید.":a.clean(data.optString("message","ورود تأیید نشد")),15));
-     a.list.addView(a.action("بررسی حساب",v->show()));return;
+     String msg=status==0?"ارتباط با فروشگاه برقرار نشد. اینترنت را بررسی کنید.":status==403?"سرور دسترسی به حساب را تأیید نکرد.":"پاسخ معتبر از فروشگاه دریافت نشد.";
+     if(failure!=null){failure.accept(status==200&&r!=null?(body.contains("sub_action=")?"ارسال پیامک تأیید نشد. کمی بعد دوباره تلاش کنید.":"کد تأیید نشد. آخرین کد پیامک‌شده را بررسی کنید."):msg);return;}
+     if(body.contains("op=pay&")||body.contains("op=result&"))msg="وضعیت پرداخت مشخص نیست. پیش از تکرار پرداخت، سفارش را بررسی کنید.";
+     LinearLayout note=card();note.addView(a.label(msg,15));note.addView(a.action("بررسی دوباره حساب",v->show()));
+     if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{jar.getCookieStore().removeAll();show();}));return;
     }
     done.accept(data==null?new JSONObject():data);
    });
@@ -48,18 +54,32 @@ final class Account {
  }
  void login(String csrf,String phone){
   boolean verify=!phone.isEmpty();page(verify?"تأیید شماره موبایل":"ورود به موبینو");LinearLayout p=card();
-  p.addView(a.label(verify?"کد پیامک‌شده به ۰"+phone:"شماره موبایل حساب خود را وارد کنید",16));
-  EditText input=new EditText(a);input.setHint(verify?"کد تأیید":"09xxxxxxxxx");input.setInputType(InputType.TYPE_CLASS_NUMBER|(verify?InputType.TYPE_NUMBER_VARIATION_PASSWORD:0));input.setSaveEnabled(false);p.addView(input);
-  p.addView(a.action(verify?"تأیید و ورود":"ارسال کد",v->{
+  TextView lead=a.label(verify?"کد پیامک‌شده را وارد کنید":"با شماره موبایل خود وارد شوید",15);lead.setGravity(17);p.addView(lead);
+  if(verify){TextView number=a.label("0"+phone,18);number.setGravity(17);number.setTextDirection(3);number.setTextColor(0xff126f65);p.addView(number);}
+  EditText input=new EditText(a);input.setHint(verify?"کد تأیید":"0912 000 0000");input.setInputType(InputType.TYPE_CLASS_NUMBER);input.setSingleLine();input.setTextDirection(3);input.setGravity(17);input.setTypeface(a.ui.bold);input.setTextColor(a.ink);input.setHintTextColor(a.ui.muted);input.setTextSize(19);input.setLetterSpacing(verify?.16f:.04f);input.setSaveEnabled(false);input.setMinHeight(a.dp(58));a.paint(input,0xfff1f5fa);p.addView(input);
+  TextView error=a.label("",13);error.setTextColor(0xffac3325);error.setGravity(17);error.setVisibility(8);p.addView(error);
+  p.addView(new Space(a),1,a.dp(16));
+  TextView submit=a.action(verify?"تأیید و ورود":"دریافت کد پیامکی",v->{
+   if(sending)return;
+   if(!verify&&android.os.SystemClock.elapsedRealtime()<resendAt){shop.toast("برای ارسال دوباره کمی صبر کنید");return;}
    StringBuilder b=new StringBuilder();for(char ch:input.getText().toString().toCharArray()){int n=Character.digit(ch,10);if(n>=0)b.append(n);}
    String num=verify?phone:b.toString().replaceFirst("^0","");
    if(!num.matches("9[0-9]{9}")||(verify&&(b.length()<4||b.length()>10))){shop.toast("ورودی را بررسی کنید");return;}
-   v.setEnabled(false);
-   request("action=digits_forms_ajax&type=login&digits_form="+csrf+"&action_type=phone&login_digt_countrycode=%2B98&digits_phone="+num+"&digits_step_1_type=sms_otp&digits_step_1_value="+(verify?b.toString():"&sub_action=sms_otp"),data->{
-    if(data.optBoolean("verify_firebase")||(verify&&data.has("html"))){shop.toast("روش ورود فعلی به مرحله دیگری نیاز دارد");return;}
-    if(verify)show();else login(csrf,num);
-   });
-  }));p.addView(a.action(verify?"تغییر شماره یا ارسال دوباره":"شروع دوباره",v->show()));
+   sending=true;error.setVisibility(8);v.setEnabled(false);v.setAlpha(.55f);
+   if(!verify)resendAt=android.os.SystemClock.elapsedRealtime()+60000;
+   java.util.function.Consumer<String> fail=msg->{error.setText(msg);error.setVisibility(0);v.setEnabled(true);v.setAlpha(1f);};
+   request("action=digits_forms_ajax&type=login&digits_form="+android.net.Uri.encode(csrf)+"&action_type=phone&login_digt_countrycode=%2B98&digits_phone="+num+"&digits_step_1_type=sms_otp&digits_step_1_value="+(verify?b.toString():"&sub_action=sms_otp"),data->{
+    if(data.optBoolean("verify_firebase")||(verify&&!data.optBoolean("process"))){fail.accept("روش ورود فروشگاه به مرحله دیگری نیاز دارد.");return;}
+    if(verify){input.setText("");show();}else login(csrf,num);
+   },fail);
+  });p.addView(submit);
+  input.setOnEditorActionListener((view,id,event)->{if(submit.isEnabled())submit.performClick();return true;});
+  if(verify)p.addView(a.ui.button("ویرایش شماره موبایل",0,0xff126f65,v->{if(!sending)login(csrf,"");}));
+  TextView timer=a.ui.button("",0,a.ui.muted,v->{if(!sending){login(csrf,"");EditText field=a.list.findViewWithTag("mobile");if(field!=null)field.setText("0"+phone);}});
+  if(!verify)input.setTag("mobile");p.addView(timer);
+  timer.post(new Runnable(){public void run(){if(timer.getParent()==null||p.getParent()==null)return;long sec=(resendAt-android.os.SystemClock.elapsedRealtime()+999)/1000;
+   timer.setVisibility(sec>0||verify?0:8);timer.setEnabled(sec<=0&&verify);timer.setText(sec>0?"ارسال دوباره تا "+sec+" ثانیه دیگر":"درخواست کد جدید");if(sec>0)timer.postDelayed(this,1000);
+  }});
  }
  void panel(JSONObject data){
   if(data.has("login")){login(data.optString("login"),"");return;}
