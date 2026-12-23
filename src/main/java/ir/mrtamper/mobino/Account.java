@@ -17,7 +17,7 @@ final class Account {
  Account(NativeShop s){shop=s;a=s.a;}
  interface Done {void accept(JSONObject data);}
  void page(String title){
-  ++a.generation;shop.inCart=true;a.ui.tabs(3);a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label(title,22));
+  parent=null;++a.generation;shop.inCart=true;a.ui.tabs(3);a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label(title,22));
  }
  LinearLayout card(){LinearLayout p=a.box(false);a.paint(p,0xffffffff);int d=a.dp(14);p.setPadding(d,d,d,d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=d;a.list.addView(p,lp);return p;}
  void show(){page("حساب کاربری");request("action=mba_native&op=panel",this::panel);}
@@ -83,26 +83,13 @@ final class Account {
  }
  void panel(JSONObject data){
   if(data.has("login")){login(data.optString("login"),"");return;}
-  nonce=data.optString("nonce");page(data.optString("name")+"، خوش آمدید");
-  if(!data.optString("balance").isEmpty()){
-   LinearLayout wallet=card();GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff075e65,0xff0c9286});g.setCornerRadius(a.dp(22));wallet.setBackground(g);
-   for(String s:new String[]{"موجودی کیف پول",data.optString("balance")}){TextView t=a.label(s,s.equals("موجودی کیف پول")?14:23);t.setTextColor(0xffffffff);wallet.addView(t);}
-   wallet.addView(a.action("تراکنش‌های اخیر",v->{JSONArray tx=data.optJSONArray("transactions");info("کیف پول",tx==null||tx.length()==0?"تراکنشی ثبت نشده":android.text.TextUtils.join("\n\n",array(tx)));}));
-  }
-  LinearLayout menu=a.box(true);a.list.addView(menu);a.flex(menu,a.action("مشخصات من",v->info("مشخصات من",data.optString("name")+"\n"+data.optString("phone")+"\n"+data.optString("email"))));
-  a.flex(menu,a.action("نشانی‌ها",v->info("نشانی‌ها","صورتحساب\n"+data.optString("billing")+"\n\nارسال\n"+data.optString("shipping"))));
-  a.list.addView(a.label("سفارش‌های من",20));JSONArray rows=data.optJSONArray("orders");
-  if(rows==null||rows.length()==0)a.list.addView(a.label("هنوز سفارشی ندارید",15));
-  else for(int i=0;i<rows.length();i++){
-   JSONObject o=rows.optJSONObject(i);if(o==null)continue;LinearLayout p=card();String title="سفارش #"+o.optString("number");
-   p.addView(a.label(title+"   •   "+o.optString("status"),16));p.addView(a.label(o.optString("total"),18));
-   p.addView(a.action("مشاهده جزئیات",v->info(title,o.optString("items"))));
-   if(o.optBoolean("pay"))p.addView(a.action("پرداخت سفارش",v->new AlertDialog.Builder(a).setTitle(title).setMessage("پرداخت "+o.optString("total")+" با زرین‌پال؟").setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,k)->{v.setEnabled(false);int id=o.optInt("id");request(op("pay",id),r->new Payment(this,id).open(r.optString("url")));}).show()));
-  }
-  a.list.addView(a.action("خروج از حساب",v->request(op("logout",0),r->{nonce="";jar.getCookieStore().removeAll();show();})));
+  nonce=data.optString("nonce");new Dashboard(this,data).home();
  }
- String[] array(JSONArray ar){String[] s=new String[ar.length()];for(int i=0;i<s.length;i++)s[i]=ar.optString(i);return s;}
- void info(String title,String msg){new AlertDialog.Builder(a).setTitle(title).setMessage(msg).setPositiveButton("بستن",null).show();}
+ boolean back(){if(parent==null||parentTicket!=a.generation)return false;parent.run();return true;}
+ Runnable parent;int parentTicket;
+ void pay(JSONObject o,android.view.View v){
+  new AlertDialog.Builder(a).setTitle("سفارش #"+o.optString("number")).setMessage("پرداخت "+o.optString("total")+" با زرین‌پال؟").setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,k)->{v.setEnabled(false);int id=o.optInt("id");request(op("pay",id),r->{v.setEnabled(true);new Payment(this,id).open(r.optString("url"));});}).show();
+ }
  String op(String name,int id){return "action=mba_native&op="+name+"&nonce="+nonce+"&order="+id;}
- void result(int id){page("نتیجه پرداخت");request(op("result",id),r->{LinearLayout p=card();p.addView(a.label(r.optBoolean("paid")?"پرداخت تأیید شد":"پرداخت تأیید نشده است",20));p.addView(a.label("سفارش #"+r.optString("number")+" • "+r.optString("status"),16));if(!r.optBoolean("paid"))p.addView(a.action("استعلام دوباره",v->result(id)));p.addView(a.action("سفارش‌های من",v->show()));});}
+ void result(int id){page("نتیجه پرداخت");request(op("result",id),r->{LinearLayout p=card();p.addView(a.label(r.optBoolean("paid")?"پرداخت تأیید شد":"پرداخت تأیید نشده است",20));p.addView(a.label("سفارش #"+r.optString("number")+" • "+r.optString("status"),16));if(!r.optBoolean("paid"))p.addView(a.action("استعلام دوباره",v->result(id)));p.addView(a.action("سفارش‌های من",v->{page("سفارش‌های من");request("action=mba_native&op=panel",data->{if(data.has("login")){panel(data);return;}nonce=data.optString("nonce");new Dashboard(this,data).orders(false);});}));});}
 }

@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
  private void legacyCard(JSONObject o){String name=clean(o.optString("name")),cost=o.optBoolean("is_in_stock")?price(o):"ناموجود";LinearLayout row=ui.tile(o,name,cost);
   row.setOnClickListener(v->{ScrollView sc=new ScrollView(this);LinearLayout detail=box(false);detail.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);detail.setPadding(dp(12),dp(14),dp(12),dp(18));detail.addView(image(o,240),-1,dp(240));detail.addView(label(name,18));TextView price=label(cost,17);price.setTextColor(coral);detail.addView(price);detail.addView(label(clean(o.optString("short_description")),15));detail.addView(label(clean(o.optString("description")),15));sc.addView(detail);AlertDialog dialog=new AlertDialog.Builder(this).setView(sc).setPositiveButton("بازگشت",null).create();shop.purchase(detail,o,dialog);dialog.show();Window w=dialog.getWindow();if(w!=null){w.setGravity(Gravity.BOTTOM);w.setLayout(-1,-2);}});
  }
- public void onBackPressed(){if(shop.inCart||ui.saved||!search.isEmpty()||category!=0||sort!=0||!shop.params().isEmpty())ui.browse("",0,false);else super.onBackPressed();}
+ public void onBackPressed(){if(shop.account.back())return;if(shop.inCart||ui.saved||!search.isEmpty()||category!=0||sort!=0||!shop.params().isEmpty())ui.browse("",0,false);else super.onBackPressed();}
  protected void onStart(){super.onStart();ui.connection.start();}
  protected void onStop(){ui.connection.stop();super.onStop();}
  protected void onDestroy(){shop.worker.shutdown();generation++;pool.shutdownNow();super.onDestroy();}

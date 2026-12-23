@@ -1,0 +1,107 @@
+package ir.mrtamper.mobino;
+
+import android.app.AlertDialog;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.*;
+import org.json.*;
+
+final class Dashboard {
+ final Account c;
+ final MainActivity a;
+ final JSONObject data;
+ final JSONArray rows;
+ final int teal=0xff086960, red=0xffa13342, pale=0xffe8f6f3;
+ Dashboard(Account account,JSONObject response){
+  c=account;a=c.a;data=response;
+  JSONArray list=data.optJSONArray("orders");rows=list==null?new JSONArray():list;
+ }
+ TextView text(LinearLayout p,String value,int size,int color){
+  TextView t=a.label(value,size);t.setTextColor(color);p.addView(t);return t;
+ }
+ TextView button(String label,Runnable click){
+  TextView t=a.ui.button(label,0,teal,v->click.run());t.setTextSize(14);t.setMinHeight(a.dp(48));t.setTypeface(a.ui.bold);a.paint(t,pale);return t;
+ }
+ void sub(String title,Runnable back){
+  c.page(title);c.parent=back;c.parentTicket=a.generation;
+  a.list.addView(button("بازگشت",back));
+ }
+ void home(){
+  c.page("حساب من");LinearLayout profile=c.card();
+  text(profile,data.optString("name"),20,a.ink);
+  if(!data.optString("phone").isEmpty())text(profile,data.optString("phone"),15,a.ui.muted).setTextDirection(3);
+  profile.addView(button("مشخصات و نشانی‌ها",this::profile));
+  balance(true);
+  LinearLayout p=c.card();text(p,"سفارش‌های اخیر",18,a.ink);
+  if(rows.length()==0)text(p,"هنوز سفارشی ندارید.",14,a.ui.muted);
+  else {
+   JSONObject o=rows.optJSONObject(0);
+   if(o!=null)summary(p,o);
+   p.addView(button("مشاهده سفارش‌ها",()->orders(false)));
+  }
+  a.list.addView(a.ui.button("به‌روزرسانی حساب",0,teal,v->c.show()));
+  a.list.addView(a.ui.button("خروج از حساب",0,red,v->new AlertDialog.Builder(a).setTitle("از حساب خارج می‌شوید؟").setNegativeButton("انصراف",null).setPositiveButton("خروج",(d,k)->{
+   v.setEnabled(false);c.request(c.op("logout",0),r->{c.nonce="";c.jar.getCookieStore().removeAll();c.show();});
+  }).show()));
+ }
+ void profile(){
+  sub("مشخصات و نشانی‌ها",this::home);
+  LinearLayout p=c.card();
+  String[] keys={"name","phone","email","billing","shipping"};
+  String[] labels={"نام","موبایل","ایمیل","نشانی صورتحساب","نشانی تحویل"};
+  for(int i=0;i<keys.length;i++){
+   if(i>=3)p=c.card();text(p,labels[i],13,teal);
+   String value=data.optString(keys[i]).trim();text(p,value.isEmpty()?"ثبت نشده":value,16,a.ink);
+  }
+ }
+ void balance(boolean preview){
+  String value=data.optString("balance");LinearLayout p=c.card();
+  if(value.isEmpty()){text(p,"موجودی کیف پول در دسترس نیست.",14,a.ui.muted);return;}
+  GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{0xff13284a,0xff07645f});g.setCornerRadius(a.dp(22));p.setBackground(g);
+  text(p,"موجودی کیف پول",14,0xffccf5ea);text(p,value,23,0xffffffff);
+  if(preview)p.addView(button("مشاهده گردش کیف پول",()->wallet(0)));
+ }
+ void wallet(int filter){
+  sub("کیف پول",this::home);balance(false);
+  text(a.list,"تراکنش‌های اخیر",18,a.ink);
+  String[] names={"همه","واریز","برداشت"};LinearLayout tabs=a.box(true);a.list.addView(tabs);
+  for(int i=0;i<names.length;i++){
+   final int index=i;TextView t=button(names[i],()->wallet(index));
+   if(i==filter){a.paint(t,teal);t.setTextColor(0xffffffff);}a.flex(tabs,t);
+  }
+  JSONArray tx=data.optJSONArray("transactions");int count=0;
+  for(int i=0;tx!=null&&i<tx.length();i++){
+   String[] parts=tx.optString(i).split("•",2);String line=parts[parts.length-1].trim();
+   if(filter!=0&&!line.startsWith(names[filter]))continue;
+   LinearLayout p=c.card();count++;
+   text(p,line,17,line.startsWith("واریز")?teal:line.startsWith("برداشت")?red:a.ink);
+   if(parts.length==2)text(p,parts[0].trim(),13,a.ui.muted).setTextDirection(3);
+  }
+  if(count==0)text(c.card(),"تراکنشی برای نمایش نیست.",15,a.ui.muted);
+ }
+ void summary(LinearLayout p,JSONObject o){
+  text(p,"سفارش شماره "+o.optString("number"),16,a.ink);
+  boolean pay=o.optBoolean("pay");TextView badge=text(p,o.optString("status"),13,pay?0xff85440a:teal);
+  a.paint(badge,pay?0xfffff0db:pale);badge.setGravity(17);
+  text(p,"مبلغ کل",13,a.ui.muted);text(p,o.optString("total"),19,a.ink);
+ }
+ void orders(boolean due){
+  sub("سفارش‌های من",this::home);
+  text(a.list,"حداکثر ۲۰ سفارش اخیر",13,a.ui.muted);
+  a.list.addView(button(due?"نمایش همه سفارش‌های اخیر":"فقط سفارش‌های قابل پرداخت",()->orders(!due)));
+  int n=0;
+  for(int i=0;i<rows.length();i++){
+   JSONObject o=rows.optJSONObject(i);if(o==null||(due&&!o.optBoolean("pay")))continue;
+   LinearLayout p=c.card();n++;summary(p,o);
+   p.addView(button("جزئیات سفارش",()->detail(o,due)));
+  }
+  if(n==0)text(c.card(),due?"سفارش قابل پرداختی در این فهرست نیست.":"هنوز سفارشی ندارید.",15,a.ui.muted);
+ }
+ void detail(JSONObject o,boolean due){
+  sub("جزئیات سفارش",()->orders(due));LinearLayout p=c.card();summary(p,o);
+  LinearLayout items=c.card();text(items,"اقلام سفارش",17,a.ink);
+  String lines=o.optString("items").trim();
+  if(lines.isEmpty())text(items,"جزئیات اقلام در دسترس نیست.",14,a.ui.muted);
+  else for(String line:lines.split("\n"))text(items,line,15,a.ink);
+  if(o.optBoolean("pay"))a.list.addView(a.action("پرداخت با زرین‌پال",v->c.pay(o,v)));
+ }
+}
