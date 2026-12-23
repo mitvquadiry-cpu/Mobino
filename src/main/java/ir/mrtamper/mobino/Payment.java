@@ -12,9 +12,37 @@ final class Payment {
  boolean allowed(Uri u){
   if(!"https".equals(u.getScheme()))return false;
   String h=u.getEncodedAuthority();
-  return "zarinpal.com".equals(h)||"www.zarinpal.com".equals(h)||"payment.zarinpal.com".equals(h)||"mobile.mr-tamper.ir".equals(h);
+  return "zarinpal.com".equals(h)||"www.zarinpal.com".equals(h)||"payment.zarinpal.com".equals(h)||"mobile.mr-tamper.ir".equals(h)||(h!=null&&h.matches("[a-zA-Z0-9-]+\\.shaparak\\.ir"));
+ }
+ String resolve(String url){
+  java.net.HttpURLConnection c=null;
+  try{
+   java.net.URI uri=java.net.URI.create(url);
+   c=(java.net.HttpURLConnection)uri.toURL().openConnection();
+   c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(30000);
+   c.setRequestProperty("User-Agent","Android MobinoAndroid/1");
+   for(java.util.Map.Entry<String,java.util.List<String>> h:account.jar.get(uri,java.util.Collections.emptyMap()).entrySet())c.setRequestProperty(h.getKey(),String.join("; ",h.getValue()));
+   int code=c.getResponseCode();
+   if(code==302||code==303||code==307||code==308){
+    String dest=c.getHeaderField("Location");
+    if(dest!=null&&dest.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?"))return dest;
+   }
+  }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+  return "";
  }
  void open(String url){
+  if(id>0&&url.matches("https://mobile\\.mr-tamper\\.ir/(?:[A-Za-z0-9_%-]+/)*order-pay/"+id+"/?\\?key=wc_order_[A-Za-z0-9_-]+")){
+   MainActivity screen=account.a;account.page("اتصال به زرین‌پال");int ticket=++screen.generation;
+   screen.list.addView(new ProgressBar(screen));
+   account.shop.worker.execute(()->{
+    String link=resolve(url);
+    screen.runOnUiThread(()->{
+     if(screen.isDestroyed()||screen.isFinishing()||screen.generation!=ticket)return;
+     if(link.isEmpty()){account.shop.toast("انتقال به درگاه انجام نشد؛ وضعیت سفارش را بررسی کنید");account.result(id);}
+     else open(link);
+    });
+   });return;
+  }
   if(!url.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?")){account.shop.toast("لینک درگاه معتبر نیست");return;}
   MainActivity a=account.a;Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);LinearLayout root=a.box(false);d.setContentView(root);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});

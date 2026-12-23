@@ -48,7 +48,15 @@ final class Account {
      if(failure!=null){failure.accept(status==200&&r!=null?(body.contains("sub_action=")?"ارسال پیامک تأیید نشد. کمی بعد دوباره تلاش کنید.":"کد تأیید نشد. آخرین کد پیامک‌شده را بررسی کنید."):msg);return;}
      if(body.contains("op=pay&")||body.contains("op=result&"))msg="وضعیت پرداخت مشخص نیست. پیش از تکرار پرداخت، سفارش را بررسی کنید.";
      if(body.contains("op=topup&")||body.contains("op=estimate&")||body.contains("op=submit&"))msg=data!=null?data.optString("message",msg):"پاسخ خرید دریافت نشد. پیش از تکرار، سفارش‌های حساب را بررسی کنید.";
-     LinearLayout note=card();note.addView(a.label(msg,15));note.addView(a.action("بررسی دوباره حساب",v->show()));
+     if(status==200&&r!=null&&body.contains("op=submit&")&&"failure".equals(r.optString("result"))){
+      String reason=android.text.Html.fromHtml(r.optString("messages").replaceAll("(?i)<br\\s*/?>|</li>","\n").replaceAll("<[^>]*>",""),0).toString().trim();
+      if(!reason.isEmpty())msg=reason+"\nپیش از تکرار، سفارش‌ها را بررسی کنید.";
+     }
+     if(data!=null&&body.contains("op=pay&"))msg=data.optString("message",msg);
+     int order=data==null?0:data.optInt("order_id");
+     LinearLayout note=card();note.addView(a.label(msg,15));
+     if(order>0)note.addView(a.action("استعلام سفارش #"+order,v->result(order)));
+     note.addView(a.action("بررسی دوباره حساب",v->show()));
      if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{jar.getCookieStore().removeAll();show();}));return;
     }
     done.accept(data==null?new JSONObject():data);
