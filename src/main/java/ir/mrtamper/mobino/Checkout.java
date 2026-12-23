@@ -21,7 +21,7 @@ final class Checkout {
    if(d.has("login")){acc.panel(d);return;}
    acc.nonce=d.optString("nonce");LinearLayout box=acc.card();
    box.addView(a.label("موجودی کیف پول: "+d.optString("balance","—"),15));
-   box.addView(a.label("با انتخاب نشانی، اقلام به سبد خالی حساب سایت منتقل می‌شوند.",14));
+   box.addView(a.label("اگر سبد سایت متفاوت باشد، قبل از جایگزینی هر دو سبد را می‌بینید.",14));
    for(String key:new String[]{"billing","shipping"}){
     String text=d.optString(key);if(text.trim().isEmpty())continue;
     box.addView(a.label(text,16));
@@ -39,9 +39,23 @@ final class Checkout {
    box.addView(a.ui.button((selected?"✓ ":"")+opts.optString(k),0,selected?0xff00695c:a.ui.muted,v->{if(shipping){rate=k;method="";}else method=k;estimate();}));
   }
  }
- void estimate(){
+ void estimate(){estimate("");}
+ void estimate(String replace){
   page("بررسی سفارش");
-  acc.request(body("estimate"),d->{
+  acc.request(body("estimate")+"&replace="+Uri.encode(replace),d->{
+   String token=d.optString("conflict");
+   if(!token.isEmpty()){
+    LinearLayout site=acc.card();
+    site.addView(a.label("سبد فعلی سایت",18));
+    site.addView(a.label(d.optString("site"),15));
+    LinearLayout app=acc.card();
+    app.addView(a.label("سبد برنامه",18));
+    app.addView(a.label(d.optString("app"),15));
+    app.addView(a.label("با جایگزینی، فقط اقلام و تعداد سبد برنامه در سایت می‌مانند، حتی اگر خرید را کامل نکنید. هنوز سفارشی ثبت نمی‌شود.",14));
+    app.addView(a.action("جایگزینی سبد سایت و ادامه",v->{v.setEnabled(false);rate="";method="";estimate(token);}));
+    app.addView(a.ui.button("انصراف و بازگشت به سبد",0,a.ink,v->acc.shop.cart("",0,"")));
+    return;
+   }
    LinearLayout box=acc.card();rate=d.optString("rate");
    box.addView(a.label(label+"\n"+d.optString("items"),15));
    options(box,d.optJSONObject("rates"),true);options(box,d.optJSONObject("methods"),false);
