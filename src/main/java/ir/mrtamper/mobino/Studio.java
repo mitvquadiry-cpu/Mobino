@@ -46,7 +46,7 @@ final class Studio {
   nav=a.box(true);a.paint(nav,a.ink);nav.setMinimumHeight(d(62));nav.setElevation(d(3));root.addView(nav,-1,-2);a.setContentView(root);
  }
  void tabs(int active){nav.removeAllViews();String[] names={"خانه","علاقه‌ها","سبد خرید","حساب"};int[] icons={R.drawable.ic_home,R.drawable.ic_heart,R.drawable.ic_bag,R.drawable.ic_user};
-  searchBar.setVisibility(active==3?View.GONE:View.VISIBLE);
+  searchBar.setVisibility(active>=2?View.GONE:View.VISIBLE);
   if(active==3){a.query.clearFocus();a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);}
   connection.reset();for(int i=0;i<4;i++){final int j=i;TextView tab=button(names[i],icons[i],i==active?0xffffcca6:0xffbbc5d9,v->{switch(j){case 0:browse("",0,false);break;case 1:browse("",0,true);break;case 2:a.shop.cart("",0,"");break;default:a.shop.account.show();}});tab.setCompoundDrawablePadding(d(3));tab.setTextSize(11);tab.setPadding(d(2),d(6),d(2),d(6));if(i==active){tab.setTypeface(bold);a.paint(tab,0xff23365d);}a.flex(nav,tab);}
  }
