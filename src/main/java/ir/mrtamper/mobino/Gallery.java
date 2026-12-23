@@ -50,14 +50,16 @@ final class Gallery {
   LinearLayout grid;
   if(tail instanceof LinearLayout && "phone-grid".equals(tail.getTag()) && ((LinearLayout)tail).getChildCount()<columns)grid=(LinearLayout)tail;
   else {grid=a.box(true);grid.setTag("phone-grid");grid.setOrientation(LinearLayout.HORIZONTAL);grid.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);grid.setWeightSum(columns);grid.setPadding(d(4),0,d(4),0);grid.setGravity(Gravity.START|Gravity.TOP);a.list.addView(grid,-1,-2);}
-  LinearLayout row=a.box(false);a.paint(row,Color.WHITE);row.setGravity(Gravity.TOP);row.setElevation(d(2));row.setPadding(d(7),d(7),d(7),d(9));
-  FrameLayout photo=new FrameLayout(a);a.paint(photo,0xfff6f8fc);ImageView art=photo(o,148);art.setPadding(d(8),d(15),d(8),d(8));photo.addView(art,-1,-1);row.addView(photo,-1,d(width>=410?166:140));
+  LinearLayout row=a.box(false);a.paint(row,Color.WHITE);row.setGravity(Gravity.TOP);row.setPadding(d(6),d(6),d(6),d(10));
+  FrameLayout photo=new FrameLayout(a);a.paint(photo,0xfff7f9fb);ImageView art=photo(o,156);art.setPadding(d(10),d(34),d(10),d(7));photo.addView(art,-1,-1);row.addView(photo,-1,d(Math.min(204,Math.max(150,width*43/100))));
   LinearLayout info=a.box(false);row.addView(info,-1,-2);
-  TextView title=a.label(name,13);title.setPadding(d(4),d(9),d(4),d(4));title.setGravity(Gravity.RIGHT|Gravity.TOP);title.setLines(3);title.setTypeface(a.ui.bold);title.setMaxLines(3);title.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(title);
-  TextView price=a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",13);price.setPadding(d(2),d(6),d(2),d(6));price.setTypeface(a.ui.bold);boolean available=o.optBoolean("is_in_stock");price.setTextColor(available?0xff086960:0xff79515a);a.paint(price,available?0xffe6f7f2:0xfffaf0f2);price.setGravity(Gravity.CENTER);price.setMaxLines(2);price.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);price.setMinHeight(d(46));info.addView(price,-1,-2);
-  TextView open=a.ui.button(available?"مشاهده و خرید":"جزئیات محصول",0,Color.WHITE,v->row.performClick());open.setTextSize(13);open.setMinHeight(d(44));a.paint(open,a.ink);
+  TextView title=a.label(name,13);title.setPadding(d(4),d(9),d(4),d(4));title.setGravity(Gravity.RIGHT|Gravity.TOP);title.setLines(2);title.setTypeface(a.ui.bold);title.setTextDirection(View.TEXT_DIRECTION_RTL);title.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(title);
+  TextView price=a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",13);price.setPadding(d(2),d(6),d(2),d(6));price.setTypeface(a.ui.bold);boolean available=o.optBoolean("is_in_stock");price.setTextColor(available?0xff006b61:0xff79515a);price.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);price.setMaxLines(1);price.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);price.setPadding(d(5),0,d(5),0);info.addView(price,-1,d(36));
+  TextView pick=compare.button(o);pick.setTag("compact");compare.style(pick,id);
+  photo.addView(pick,new FrameLayout.LayoutParams(d(44),d(44),Gravity.RIGHT|Gravity.TOP));
   Studio ui=a.ui;TextView heart=ui.button("",R.drawable.ic_heart,ui.hearts.contains(id)?a.coral:ui.muted,v->{if(!ui.hearts.remove(id))ui.hearts.add(id);ui.prefs.edit().putStringSet("liked",new HashSet<>(ui.hearts)).apply();((TextView)v).getCompoundDrawables()[1].setTint(ui.hearts.contains(id)?a.coral:ui.muted);if(ui.saved)a.reload();});heart.setContentDescription("علاقه‌مندی");a.paint(heart,0xeaffffff);photo.addView(heart,new FrameLayout.LayoutParams(d(44),d(44),Gravity.LEFT|Gravity.TOP));
-  info.addView(compare.button(o),-1,-2);info.addView(open,-1,-2);
+  row.setContentDescription(name+"، "+price.getText()+"، مشاهده جزئیات");
+  row.setForeground(a.getDrawable(android.R.drawable.list_selector_background));
   row.setOnClickListener(v->detail(o));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(d(4),d(5),d(4),d(6));grid.addView(row,lp);
  }
  void categories(String[] names,java.util.function.IntConsumer pick){
@@ -67,7 +69,7 @@ final class Gallery {
  void detail(JSONObject o){
   LinearLayout page=a.box(false);page.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);page.setBackgroundColor(Color.WHITE);page.setPadding(d(16),d(8),d(16),d(12));AlertDialog dialog=new AlertDialog.Builder(a).setView(page).create();
   LinearLayout top=a.box(true);a.flex(top,a.label("جزئیات محصول",18));top.addView(compare.button(o));top.addView(a.ui.button("بازگشت",0,a.coral,v->dialog.dismiss()));page.addView(top);
-  ScrollView scroll=new ScrollView(a);LinearLayout content=a.box(false);scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));content.addView(photo(o,300),-1,d(248));content.addView(a.label(a.clean(o.optString("name")),19));content.addView(a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",17));
+  ScrollView scroll=new ScrollView(a);LinearLayout content=a.box(false);scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));ImageView hero=photo(o,300);hero.setPadding(d(18),d(18),d(18),d(18));a.paint(hero,0xfff5f7fa);content.addView(hero,-1,d(248));content.addView(a.label(a.clean(o.optString("name")),19));TextView amount=a.label(o.optBoolean("is_in_stock")?a.price(o):"ناموجود",17);amount.setTextColor(0xff006b61);amount.setGravity(Gravity.LEFT);content.addView(amount,-1,-2);
   LinearLayout body=a.box(false);content.addView(body);a.shop.purchase(content,o,dialog);if(content.getChildCount()>4){View buy=content.getChildAt(3);content.removeView(buy);page.addView(buy,-1,-2);}
   render(body,o,null);dialog.show();dialog.getWindow().setLayout(-1,-1);
   a.pool.execute(()->{try{JSONObject entry=record(o);a.runOnUiThread(()->{if(dialog.isShowing()){render(body,o,entry);int id=o.optInt("id");if(id>0)a.fetch("products/"+id,(data,p)->{JSONObject product=data.optJSONObject(0);if(dialog.isShowing()&&product!=null&&product.optInt("id")==id){try{JSONObject merged=new JSONObject(o.toString());for(String key:new String[]{"description","short_description","attributes"})if(!product.optString(key).isEmpty()&&!product.optString(key).equals("[]"))merged.put(key,product.get(key));render(body,merged,entry);}catch(JSONException ignored){}}},()->{dialog.dismiss();detail(o);});}});}catch(Exception e){android.util.Log.w("Mobino","Catalog text unavailable",e);}});

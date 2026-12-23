@@ -21,7 +21,7 @@ final class Compare {
   });buttons.put(b,id);style(b,id);return b;
  }
  String[] names(){ArrayList<String> n=new ArrayList<>();for(JSONObject o:picks.values())n.add(a.clean(o.optString("name")));return n.toArray(new String[0]);}
- void style(TextView b,String id){boolean on=picks.containsKey(id);b.setText(on?"✓ مقایسه":"＋ مقایسه");b.setTextColor(on?0xffffffff:0xff235a59);a.paint(b,on?0xff146b63:0xffe6f6f3);}
+ void style(TextView b,String id){boolean on=picks.containsKey(id);if("compact".equals(b.getTag())){b.setText(on?"✓":"⇄");b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);b.setTextSize(20);b.setContentDescription(on?"انتخاب شده برای مقایسه":"افزودن به مقایسه");b.setTextColor(on?0xffffffff:0xff476074);a.paint(b,on?0xff006b61:0xeaffffff);return;}b.setText(on?"✓ مقایسه":"＋ مقایسه");b.setTextColor(on?0xffffffff:0xff235a59);a.paint(b,on?0xff146b63:0xffe6f6f3);}
  void refresh(){for(Map.Entry<TextView,String> e:buttons.entrySet())style(e.getKey(),e.getValue());}
  TextView center(String s,int size){TextView t=a.label(s,size);t.setGravity(Gravity.CENTER);return t;}
  void show(){

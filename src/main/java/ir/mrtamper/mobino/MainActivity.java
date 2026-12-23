@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
  static final String SITE="https://mobile.mr-tamper.ir/", PRETTY=SITE+"wp-json/wc/store/v1/", PLAIN=SITE+"index.php?rest_route=/wc/store/v1/";
  volatile String api=PRETTY;
  String summaryUrl(){return (api.equals(PLAIN)?SITE+"index.php?rest_route=/":SITE+"wp-json/")+"mobino/v1/summary";}
- final int ink=0xff122044, coral=0xffe54331;
+ final int ink=0xff172338, coral=0xffdb4054;
  LinearLayout list; ScrollView scroll; EditText query;
  volatile int generation;int category,sort;
  NativeShop shop;Studio ui;final Gallery gallery=new Gallery(this);
@@ -28,9 +28,9 @@ public class MainActivity extends Activity {
  final String[] sorts={"جدیدترین","ارزان‌ترین","گران‌ترین","پرفروش‌ترین"};
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  LinearLayout box(boolean h){LinearLayout l=new LinearLayout(this);l.setOrientation(h?0:1);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
- void paint(View v,int c){GradientDrawable bg=new GradientDrawable();bg.setColor(c);bg.setCornerRadius(dp(17));v.setBackground(bg);}
- TextView label(String name,int size){TextView t=new TextView(this);t.setTypeface(size>=16?ui.bold:ui.font);t.setText(name);t.setTextSize(size);t.setTextColor(ink);t.setPadding(dp(10),dp(9),dp(10),dp(9));return t;}
- TextView action(String name,View.OnClickListener click){TextView t=label(name,14);t.setTypeface(ui.bold);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(48));t.setTextColor(Color.WHITE);paint(t,ink);t.setOnClickListener(click);return t;}
+ void paint(View v,int c){GradientDrawable bg=new GradientDrawable();bg.setColor(c);bg.setCornerRadius(dp(v instanceof TextView?13:18));if(c==Color.WHITE)bg.setStroke(Math.max(1,dp(1)),0xffe6ebf1);v.setBackground(bg);}
+ TextView label(String name,int size){TextView t=new TextView(this);t.setTypeface(size>=16?ui.bold:ui.font);t.setText(name);t.setTextSize(size);t.setTextColor(ink);t.setIncludeFontPadding(false);t.setLineSpacing(dp(2),1f);t.setPadding(dp(9),dp(9),dp(9),dp(9));return t;}
+ TextView action(String name,View.OnClickListener click){TextView t=label(name,14);t.setTypeface(ui.bold);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(48));t.setTextColor(Color.WHITE);paint(t,0xff006b61);t.setOnClickListener(click);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,dp(4));t.setLayoutParams(lp);return t;}
  void flex(LinearLayout row,View v){row.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
  public void onCreate(Bundle state){super.onCreate(state);shop=new NativeShop(this);ui=new Studio(this);ui.mount();reload();}
  String clean(String v){return Html.fromHtml(v,0).toString().trim();}
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
      try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line);
       String body=b.toString().trim();JSONArray data=body.startsWith("{")?new JSONArray().put(new JSONObject(body)):new JSONArray(body);int pages=c.getHeaderFieldInt("X-WP-TotalPages",-1);
       runOnUiThread(()->{if(token!=generation||isDestroyed())return;api=base;try{result.show(data,pages);}catch(Exception e){ui.error(retry,e.getClass().getSimpleName());}});return;}
-    }catch(Exception e){report.append(base.equals(PRETTY)?"wp-json: ":"rest_route: ").append(reason.isEmpty()?e.getClass().getSimpleName():reason).append('\n');}finally{if(c!=null)c.disconnect();}
+    }catch(Exception e){if(e instanceof java.net.UnknownHostException){report.append("DNS");break;}report.append(base.equals(PRETTY)?"wp-json: ":"rest_route: ").append(reason.isEmpty()?e.getClass().getSimpleName():reason).append('\n');}finally{if(c!=null)c.disconnect();}
    }
    runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!path.matches("products/[0-9]+"))ui.error(retry,report.toString());});
   });
@@ -55,17 +55,9 @@ public class MainActivity extends Activity {
   gallery.categories(items,i->{if(i>n){categories(page+1);return;}category=i==0?0:a.optJSONObject(i-1).optInt("id");categoryName=items[i];ui.saved=false;search="";query.setText("");sort=0;shop.reset();});},()->categories(page));}
  void reload(){shop.inCart=false;generation++;list.removeAllViews();scroll.scrollTo(0,0);if(ui.start()){if(ui.home())flagships();else load(1);}}
  void flagships(){
-  String[] picks={"MBN2-0-256-0","MBN2-17-512-0","MBN2-9-512-0","MBN2-5-256-0","MBN2-7-256-0","MBN2-82-512-0"};
-  TextView busy=label("دریافت پرچم‌دارها…",14);list.addView(busy);
-  TextView all=action("مشاهده همه محصولات",v->{generation++;list.removeView(busy);list.removeView(v);list.addView(label("همه محصولات",19));load(1);});
-  list.addView(all);
-  fetch("products?per_page=30&sku="+android.text.TextUtils.join(",",picks),(rows,p)->{
-   list.removeView(busy);list.removeView(all);int n=0;
-   for(String sku:picks)for(int i=0;i<rows.length();i++){JSONObject o=rows.getJSONObject(i);if(sku.equals(o.optString("sku"))){card(o);n++;break;}}
-   if(n==0){list.addView(label("همه محصولات",19));load(1);}else list.addView(all);
-  },this::reload);
+  new Showcase(this).next();
  }
- void load(int page){TextView busy=label("در حال دریافت محصولات…",14);busy.setGravity(Gravity.CENTER);list.addView(busy);String[] orders={"date&order=desc","price&order=asc","price&order=desc","popularity&order=desc"};
+ void load(int page){TextView busy=label("در حال دریافت محصولات…",14);busy.setTag("catalog-loading");busy.setGravity(Gravity.CENTER);list.addView(busy);String[] orders={"date&order=desc","price&order=asc","price&order=desc","popularity&order=desc"};
   fetch("products?per_page=16&page="+page+"&orderby="+orders[sort]+"&search="+Uri.encode(search)+ui.includes()+shop.params()+(category>0?"&category="+category:""),(a,pages)->{list.removeView(busy);if(a.length()==0)list.addView(label("محصولی پیدا نشد",16));for(int i=0;i<a.length();i++)card(a.getJSONObject(i));if(page<pages||pages<0&&a.length()==16)list.addView(action("محصولات بیشتر",v->{list.removeView(v);load(page+1);}));},this::reload);
  }
  String price(JSONObject o){try{JSONObject p=o.getJSONObject("prices");BigDecimal amount=new BigDecimal(p.getString("price")).movePointLeft(p.getInt("currency_minor_unit"));NumberFormat fmt=NumberFormat.getNumberInstance(new Locale("fa"));fmt.setMaximumFractionDigits(p.getInt("currency_minor_unit"));return ("variable".equals(o.optString("type"))?"از ":"")+fmt.format(amount)+" "+p.getString("currency_symbol");}catch(Exception e){return "قیمت اعلام نشده";}}
@@ -79,6 +71,8 @@ public class MainActivity extends Activity {
  private void legacyCard(JSONObject o){String name=clean(o.optString("name")),cost=o.optBoolean("is_in_stock")?price(o):"ناموجود";LinearLayout row=ui.tile(o,name,cost);
   row.setOnClickListener(v->{ScrollView sc=new ScrollView(this);LinearLayout detail=box(false);detail.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);detail.setPadding(dp(12),dp(14),dp(12),dp(18));detail.addView(image(o,240),-1,dp(240));detail.addView(label(name,18));TextView price=label(cost,17);price.setTextColor(coral);detail.addView(price);detail.addView(label(clean(o.optString("short_description")),15));detail.addView(label(clean(o.optString("description")),15));sc.addView(detail);AlertDialog dialog=new AlertDialog.Builder(this).setView(sc).setPositiveButton("بازگشت",null).create();shop.purchase(detail,o,dialog);dialog.show();Window w=dialog.getWindow();if(w!=null){w.setGravity(Gravity.BOTTOM);w.setLayout(-1,-2);}});
  }
- public void onBackPressed(){if(shop.inCart||ui.saved||!search.isEmpty()||category!=0||sort!=0||!shop.params().isEmpty())ui.browse("",0,false);else super.onBackPressed();}
+ public void onBackPressed(){if(shop.account.back())return;if(shop.inCart||ui.saved||!search.isEmpty()||category!=0||sort!=0||!shop.params().isEmpty())ui.browse("",0,false);else super.onBackPressed();}
+ protected void onStart(){super.onStart();ui.connection.start();}
+ protected void onStop(){ui.connection.stop();super.onStop();}
  protected void onDestroy(){shop.worker.shutdown();generation++;pool.shutdownNow();super.onDestroy();}
 }

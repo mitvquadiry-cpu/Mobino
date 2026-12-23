@@ -33,7 +33,7 @@ final class CartView {
   }
   TextView badge=a.label(numbers.format(count)+" کالا",13);a.paint(badge,0xffe1f4ee);badge.setTextColor(teal);header.addView(badge);
   for(int i=0;i<items.length();i++)item(items.getJSONObject(i));
-  LinearLayout summary=card();line(summary,"جمع فعلی سبد",14,a.ui.muted);
+  LinearLayout summary=card();a.paint(summary,0xffe1f3ef);line(summary,"جمع فعلی سبد",14,0xff345b58);
   line(summary,shop.total(data.getJSONObject("totals"),"total_price"),21,teal);
   summary.addView(new Space(a),1,d(12));summary.addView(a.action("تکمیل خرید و ثبت سفارش",v->new Checkout(shop,items).start()));
   TextView orders=a.ui.button("مشاهده سفارش‌های قبلی",0,teal,v->shop.account.show());orders.setTextSize(14);a.list.addView(orders,-1,-2);
@@ -50,7 +50,7 @@ final class CartView {
   }
   line(info,shop.total(o.getJSONObject("totals"),"line_total"),16,teal);
   View divider=new View(a);divider.setBackgroundColor(0xffedf0f5);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,d(1));lp.setMargins(0,d(12),0,d(10));p.addView(divider,lp);
-  LinearLayout controls=a.box(true),step=a.box(true);p.addView(controls,-1,-2);a.paint(step,soft);controls.addView(step);
+  LinearLayout controls=a.box(true),step=a.box(true);p.addView(controls,-1,-2);a.paint(step,0xffecf3f6);step.setPadding(d(4),0,d(4),0);controls.addView(step);
   JSONObject limits=o.optJSONObject("quantity_limits");int by=limits==null?1:Math.max(1,limits.optInt("multiple_of",1));
   boolean editable=limits==null||limits.optBoolean("editable",true);
   adjust(step,"+","افزایش تعداد",editable&&(limits==null||q+by<=limits.optInt("maximum",Integer.MAX_VALUE)),v->shop.cart("update-item",q+by,key));

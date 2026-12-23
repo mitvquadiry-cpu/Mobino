@@ -27,10 +27,11 @@ final class Dashboard {
  }
  void home(){
   c.page("حساب من");LinearLayout profile=c.card();
-  a.paint(profile,a.ink);
+  GradientDrawable cover=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff15233c,0xff214c56});cover.setCornerRadius(a.dp(20));profile.setBackground(cover);
+  text(profile,"حساب کاربری",13,0xffa8dfd7);
   text(profile,data.optString("name"),20,0xffffffff);
   if(!data.optString("phone").isEmpty())text(profile,data.optString("phone"),15,0xffbcece3).setTextDirection(3);
-  profile.addView(button("مشخصات و نشانی‌ها",this::profile));
+  LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=a.dp(12);profile.addView(button("مشخصات و نشانی‌ها",this::profile),gap);
   balance(true);
   LinearLayout p=c.card();text(p,"سفارش‌های اخیر",18,a.ink);
   if(rows.length()==0)text(p,"هنوز سفارشی ندارید.",14,a.ui.muted);

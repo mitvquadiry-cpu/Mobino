@@ -36,7 +36,9 @@ final class Checkout {
   box.addView(a.label(shipping?"روش ارسال":"روش پرداخت",17));
   for(Iterator<String> it=opts.keys();it.hasNext();){
    String k=it.next();boolean selected=k.equals(shipping?rate:method);
-   box.addView(a.ui.button((selected?"✓ ":"")+opts.optString(k),0,selected?0xff00695c:a.ui.muted,v->{if(shipping){rate=k;method="";}else method=k;estimate();}));
+   TextView choice=a.ui.button((selected?"✓  ":"")+opts.optString(k),0,selected?0xff00695c:a.ink,v->{if(shipping){rate=k;method="";}else method=k;estimate();});
+   choice.setTextSize(14);choice.setGravity(android.view.Gravity.RIGHT|android.view.Gravity.CENTER_VERTICAL);choice.setPadding(a.dp(12),a.dp(8),a.dp(12),a.dp(8));a.paint(choice,selected?0xffdef2ec:0xfff4f6f9);
+   LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.bottomMargin=a.dp(6);box.addView(choice,gap);
   }
  }
  void estimate(){estimate("");}
@@ -59,7 +61,7 @@ final class Checkout {
    LinearLayout box=acc.card();rate=d.optString("rate");
    box.addView(a.label(label+"\n"+d.optString("items"),15));
    options(box,d.optJSONObject("rates"),true);options(box,d.optJSONObject("methods"),false);
-   box.addView(a.label("مبلغ نهایی: "+d.optString("total"),19));
+   TextView total=a.label("مبلغ نهایی: "+d.optString("total"),18);total.setTextColor(0xff006b61);box.addView(total);
    if(method.isEmpty()||d.optJSONObject("methods")==null||!d.optJSONObject("methods").has(method))return;
    String url=d.optString("terms");
    if(url.startsWith("https://"))box.addView(a.ui.button("مطالعه قوانین فروشگاه",0,a.ui.muted,v->{try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url)));}catch(android.content.ActivityNotFoundException ignored){}}));
