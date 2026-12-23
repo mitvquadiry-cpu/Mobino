@@ -20,7 +20,7 @@ final class Showcase {
    a.list.addView(a.action("همه محصولات فروشگاه",v->a.categories(1)));return;
   }
   ArrayList<String> ids=new ArrayList<>();int end=pos;
-  while(end<groups.size()&&end-pos<12){
+  while(end<groups.size()&&end-pos<(pos==0?4:8)){
    String[] skus=groups.get(end).substring(2).split(",");
    if(ids.size()+skus.length>60)break;
    Collections.addAll(ids,skus);end++;
@@ -41,10 +41,10 @@ final class Showcase {
      a.card(o);shown=true;break;
     }
    }
-   if(pos==groups.size()||(!shown&&start>0)){next();return;}
+   if(pos==groups.size()||!shown){next();return;}
    TextView more=a.action("گوشی‌های بیشتر",v->{a.list.removeView(v);next();});a.list.addView(more);
    a.scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{
-    if(y>oy&&more.getParent()!=null&&a.ui.home()&&!a.shop.inCart&&y+v.getHeight()+a.dp(240)>=more.getTop())more.performClick();
+    if(y>oy&&more.getParent()!=null&&a.ui.home()&&!a.shop.inCart&&y+v.getHeight()+a.dp(500)>=more.getTop())more.performClick();
    });
   },()->{a.list.removeView(busy);next();});
  }

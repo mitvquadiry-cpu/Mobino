@@ -34,15 +34,16 @@ final class Account {
      for(java.util.Map.Entry<String,java.util.List<String>> h:jar.get(endpoint,java.util.Collections.emptyMap()).entrySet())c.setRequestProperty(h.getKey(),String.join("; ",h.getValue()));
      try(OutputStream out=c.getOutputStream()){out.write(body.getBytes("UTF-8"));}
      int status=code=c.getResponseCode();jar.put(endpoint,c.getHeaderFields());
-     if(status==200){try(BufferedReader in=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null)b.append(line);result=new JSONObject(b.toString());}}
+     if(status==200||status==403){InputStream stream=status==403?c.getErrorStream():c.getInputStream();if(stream!=null)try(BufferedReader in=new BufferedReader(new InputStreamReader(stream,"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null)b.append(line);result=new JSONObject(b.toString());}}
     }finally{c.disconnect();}
    }catch(Exception ignored){}
    final int status=code;JSONObject r=result;a.runOnUiThread(()->{
     if(failure!=null)sending=false;
     if(a.isDestroyed())return;a.list.removeView(progress);if(ticket!=a.generation)return;
     JSONObject data=r==null?null:r.optJSONObject("data");
-    if(r==null||!r.optBoolean("success")){
+    if(status!=200||r==null||!r.optBoolean("success")){
      String msg=status==0?"ارتباط با فروشگاه برقرار نشد. اینترنت را بررسی کنید.":status==403?"سرور دسترسی به حساب را تأیید نکرد.":"پاسخ معتبر از فروشگاه دریافت نشد.";
+     if(status==403 && body.endsWith("op=panel"))msg=data!=null&&"mba_session_unverified".equals(data.optString("code"))?"ورود در سایت ثبت شده، اما تأیید پیامکی این نشست معتبر نیست. (M01)":r==null?"درخواست حساب مسدود شد. (HTTP 403 / M02)":"سرور دسترسی به حساب را نپذیرفت. (HTTP 403 / M03)";
      if(failure!=null){failure.accept(status==200&&r!=null?(body.contains("sub_action=")?"ارسال پیامک تأیید نشد. کمی بعد دوباره تلاش کنید.":"کد تأیید نشد. آخرین کد پیامک‌شده را بررسی کنید."):msg);return;}
      if(body.contains("op=pay&")||body.contains("op=result&"))msg="وضعیت پرداخت مشخص نیست. پیش از تکرار پرداخت، سفارش را بررسی کنید.";
      LinearLayout note=card();note.addView(a.label(msg,15));note.addView(a.action("بررسی دوباره حساب",v->show()));
