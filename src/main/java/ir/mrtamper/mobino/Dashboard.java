@@ -27,8 +27,9 @@ final class Dashboard {
  }
  void home(){
   c.page("حساب من");LinearLayout profile=c.card();
-  text(profile,data.optString("name"),20,a.ink);
-  if(!data.optString("phone").isEmpty())text(profile,data.optString("phone"),15,a.ui.muted).setTextDirection(3);
+  a.paint(profile,a.ink);
+  text(profile,data.optString("name"),20,0xffffffff);
+  if(!data.optString("phone").isEmpty())text(profile,data.optString("phone"),15,0xffbcece3).setTextDirection(3);
   profile.addView(button("مشخصات و نشانی‌ها",this::profile));
   balance(true);
   LinearLayout p=c.card();text(p,"سفارش‌های اخیر",18,a.ink);
@@ -46,10 +47,11 @@ final class Dashboard {
  void profile(){
   sub("مشخصات و نشانی‌ها",this::home);
   LinearLayout p=c.card();
-  String[] keys={"name","phone","email","billing","shipping"};
-  String[] labels={"نام","موبایل","ایمیل","نشانی صورتحساب","نشانی تحویل"};
+  String[] keys={"name","phone","billing","shipping"};
+  String[] labels={"نام","موبایل","نشانی صورتحساب","نشانی تحویل"};
   for(int i=0;i<keys.length;i++){
-   if(i>=3)p=c.card();text(p,labels[i],13,teal);
+   if(i>=2)p=c.card();
+   TextView heading=text(p,labels[i],14,teal);heading.setTypeface(a.ui.bold);a.paint(heading,pale);
    String value=data.optString(keys[i]).trim();text(p,value.isEmpty()?"ثبت نشده":value,16,a.ink);
   }
  }
