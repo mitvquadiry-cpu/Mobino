@@ -55,7 +55,7 @@ final class Account {
    });
   });
  }
- void login(String csrf,String phone){
+ void login(String csrf,String phone,Runnable afterLogin){
   boolean verify=!phone.isEmpty();page(verify?"تأیید شماره موبایل":"ورود به موبینو");LinearLayout p=card();
   TextView lead=a.label(verify?"کد پیامک‌شده را وارد کنید":"با شماره موبایل خود وارد شوید",15);lead.setGravity(17);p.addView(lead);
   if(verify){TextView number=a.label("0"+phone,18);number.setGravity(17);number.setTextDirection(3);number.setTextColor(0xff126f65);p.addView(number);}
@@ -73,19 +73,19 @@ final class Account {
    java.util.function.Consumer<String> fail=msg->{error.setText(msg);error.setVisibility(0);v.setEnabled(true);v.setAlpha(1f);};
    request("action=digits_forms_ajax&type=login&digits_form="+android.net.Uri.encode(csrf)+"&action_type=phone&login_digt_countrycode=%2B98&digits_phone="+num+"&digits_step_1_type=sms_otp&digits_step_1_value="+(verify?b.toString():"&sub_action=sms_otp"),data->{
     if(data.optBoolean("verify_firebase")||(verify&&!data.optBoolean("process"))){fail.accept("روش ورود فروشگاه به مرحله دیگری نیاز دارد.");return;}
-    if(verify){input.setText("");show();}else login(csrf,num);
+    if(verify){input.setText("");afterLogin.run();}else login(csrf,num,afterLogin);
    },fail);
   });p.addView(submit);
   input.setOnEditorActionListener((view,id,event)->{if(submit.isEnabled())submit.performClick();return true;});
-  if(verify)p.addView(a.ui.button("ویرایش شماره موبایل",0,0xff126f65,v->{if(!sending)login(csrf,"");}));
-  TextView timer=a.ui.button("",0,a.ui.muted,v->{if(!sending){login(csrf,"");EditText field=a.list.findViewWithTag("mobile");if(field!=null)field.setText("0"+phone);}});
+  if(verify)p.addView(a.ui.button("ویرایش شماره موبایل",0,0xff126f65,v->{if(!sending)login(csrf,"",afterLogin);}));
+  TextView timer=a.ui.button("",0,a.ui.muted,v->{if(!sending){login(csrf,"",afterLogin);EditText field=a.list.findViewWithTag("mobile");if(field!=null)field.setText("0"+phone);}});
   if(!verify)input.setTag("mobile");p.addView(timer);
   timer.post(new Runnable(){public void run(){if(timer.getParent()==null||p.getParent()==null)return;long sec=(resendAt-android.os.SystemClock.elapsedRealtime()+999)/1000;
    timer.setVisibility(sec>0||verify?0:8);timer.setEnabled(sec<=0&&verify);timer.setText(sec>0?"ارسال دوباره تا "+sec+" ثانیه دیگر":"درخواست کد جدید");if(sec>0)timer.postDelayed(this,1000);
   }});
  }
  void panel(JSONObject data){
-  if(data.has("login")){login(data.optString("login"),"");return;}
+  if(data.has("login")){login(data.optString("login"),"",this::show);return;}
   nonce=data.optString("nonce");new Dashboard(this,data).home();
  }
  boolean back(){if(parent==null||parentTicket!=a.generation)return false;parent.run();return true;}

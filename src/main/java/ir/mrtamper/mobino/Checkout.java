@@ -18,7 +18,7 @@ final class Checkout {
  void start(){
   page("نشانی تحویل");
   acc.request("action=mba_native&op=panel",d->{
-   if(d.has("login")){acc.panel(d);return;}
+   if(d.has("login")){acc.login(d.optString("login"),"",this::start);return;}
    acc.nonce=d.optString("nonce");LinearLayout box=acc.card();
    box.addView(a.label("موجودی کیف پول: "+d.optString("balance","—"),15));
    box.addView(a.label("اگر سبد سایت متفاوت باشد، قبل از جایگزینی هر دو سبد را می‌بینید.",14));
