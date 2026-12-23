@@ -56,7 +56,7 @@ final class Studio {
  }
  boolean home(){return !saved&&a.category==0&&a.search.isEmpty()&&a.shop.params().isEmpty()&&a.sort==0;}
  boolean start(){pair=null;tabs(saved?1:0);boolean home=home();if(home)hero();
-  LinearLayout line=a.box(true);a.flex(line,a.label(saved?"علاقه‌مندی‌ها":home?"پرچم‌دارهای موبینو":!a.search.isEmpty()?a.search:a.categoryName,16));
+  LinearLayout line=a.box(true);a.flex(line,a.label(saved?"علاقه‌مندی‌ها":home?"منتخب اپل و سامسونگ":!a.search.isEmpty()?a.search:a.categoryName,16));
   line.addView(button((home?"منتخب":a.sorts[a.sort])+" ▾",0,a.coral,v->new AlertDialog.Builder(a).setItems(a.sorts,(dlg,i)->{a.sort=i;a.reload();}).show()));a.list.addView(line);
   if(!a.shop.params().isEmpty())a.list.addView(button(a.shop.filterTitle()+"  •  حذف فیلترها ×",0,a.coral,v->a.shop.reset()));
   if(saved&&hearts.isEmpty()){a.list.addView(a.label("برای نگه داشتن گوشی‌های دلخواهت، قلب روی کارت را بزن.",15));a.list.addView(a.action("گشت‌وگذار در فروشگاه",v->browse("",0,false)));return false;}return true;

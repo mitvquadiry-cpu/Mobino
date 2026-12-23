@@ -55,15 +55,7 @@ public class MainActivity extends Activity {
   gallery.categories(items,i->{if(i>n){categories(page+1);return;}category=i==0?0:a.optJSONObject(i-1).optInt("id");categoryName=items[i];ui.saved=false;search="";query.setText("");sort=0;shop.reset();});},()->categories(page));}
  void reload(){shop.inCart=false;generation++;list.removeAllViews();scroll.scrollTo(0,0);if(ui.start()){if(ui.home())flagships();else load(1);}}
  void flagships(){
-  String[] picks={"MBN2-0-256-0","MBN2-17-512-0","MBN2-9-512-0","MBN2-5-256-0","MBN2-7-256-0","MBN2-82-512-0"};
-  TextView busy=label("دریافت پرچم‌دارها…",14);list.addView(busy);
-  TextView all=action("مشاهده همه محصولات",v->{generation++;list.removeView(busy);list.removeView(v);list.addView(label("همه محصولات",19));load(1);});
-  list.addView(all);
-  fetch("products?per_page=30&sku="+android.text.TextUtils.join(",",picks),(rows,p)->{
-   list.removeView(busy);list.removeView(all);int n=0;
-   for(String sku:picks)for(int i=0;i<rows.length();i++){JSONObject o=rows.getJSONObject(i);if(sku.equals(o.optString("sku"))){card(o);n++;break;}}
-   if(n==0){list.addView(label("همه محصولات",19));load(1);}else list.addView(all);
-  },this::reload);
+  new Showcase(this).next();
  }
  void load(int page){TextView busy=label("در حال دریافت محصولات…",14);busy.setGravity(Gravity.CENTER);list.addView(busy);String[] orders={"date&order=desc","price&order=asc","price&order=desc","popularity&order=desc"};
   fetch("products?per_page=16&page="+page+"&orderby="+orders[sort]+"&search="+Uri.encode(search)+ui.includes()+shop.params()+(category>0?"&category="+category:""),(a,pages)->{list.removeView(busy);if(a.length()==0)list.addView(label("محصولی پیدا نشد",16));for(int i=0;i<a.length();i++)card(a.getJSONObject(i));if(page<pages||pages<0&&a.length()==16)list.addView(action("محصولات بیشتر",v->{list.removeView(v);load(page+1);}));},this::reload);
