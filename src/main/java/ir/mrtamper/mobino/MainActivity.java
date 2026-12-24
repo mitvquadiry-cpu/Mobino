@@ -16,6 +16,13 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+ Runnable paymentReturn;
+ @Override public void onResume(){
+  super.onResume();
+  Runnable check=paymentReturn;
+  paymentReturn=null;
+  if(check!=null)check.run();
+ }
  final ExecutorService pool=Executors.newFixedThreadPool(5);
  static final String SITE="https://mobile.mr-tamper.ir/", PRETTY=SITE+"wp-json/wc/store/v1/", PLAIN=SITE+"index.php?rest_route=/wc/store/v1/";
  volatile String api=PRETTY;

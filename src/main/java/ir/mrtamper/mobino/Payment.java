@@ -64,7 +64,18 @@ final class Payment {
    });return;
   }
   if(!merchantPage(url)){account.shop.toast("نشانی پرداخت سفارش #"+id+" تأیید نشد (A12)؛ وضعیت سفارش را بررسی کنید");if(id>0)account.result(id);return;}
-  MainActivity a=account.a;Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);LinearLayout root=a.box(false);d.setContentView(root);
+  MainActivity a=account.a;
+  android.content.Intent tab=new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url));
+  tab.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+  android.os.Bundle extras=new android.os.Bundle();
+  extras.putBinder("android.support.customtabs.extra.SESSION",null);
+  tab.putExtras(extras);
+  try{
+   a.paymentReturn=()->account.result(id);
+   a.startActivity(tab);
+   return;
+  }catch(android.content.ActivityNotFoundException e){a.paymentReturn=null;}
+  Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);LinearLayout root=a.box(false);d.setContentView(root);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   TextView header=a.action("بستن درگاه و بررسی سفارش",v->d.dismiss());root.addView(header);
   TextView host=a.label("زرین‌پال",14);root.addView(host);
