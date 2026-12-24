@@ -1,5 +1,8 @@
-name: Android test APK
-on: [workflow_dispatch, push]
+name: Mobino Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
 permissions:
   contents: read
 jobs:
@@ -15,9 +18,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - run: gradle assembleDebug
+      - run: gradle assembleRelease
+      - name: Sign and verify release
+        env:
+          STORE: ${{ secrets.MOBINO_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.MOBINO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${STORE:?Missing MOBINO_KEYSTORE_BASE64}" "${PASS:?Missing MOBINO_PASSWORD}"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$key"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-pass env:PASS --key-pass env:PASS --out Mobino.apk build/outputs/apk/release/*-unsigned.apk
+          "$signer" verify --print-certs Mobino.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Mobino-test
-          path: build/outputs/apk/debug/*.apk
+          name: Mobino-release-${{ github.run_number }}
+          path: Mobino.apk
           if-no-files-found: error
