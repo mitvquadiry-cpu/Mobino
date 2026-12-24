@@ -30,12 +30,29 @@ final class Payment {
   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
   return "";
  }
+ String orderLink(String url){
+  try{
+   java.net.URI u=java.net.URI.create(url.replace("&amp;","&"));
+   if(id<=0||!"https".equals(u.getScheme())||!"mobile.mr-tamper.ir".equals(u.getRawAuthority())||u.getRawFragment()!=null)return "";
+   String path=u.getPath();
+   if(path==null||!path.matches("/(?:[\\p{L}\\p{M}\\p{N}_~.‌-]+/)*order-pay/"+id+"/?")||path.contains("/../")||path.contains("/./"))return "";
+   String query=u.getRawQuery();
+   if(query==null)return "";
+   boolean key=false;
+   for(String part:query.split("&",-1)){
+    if(part.matches("key=wc_order_[A-Za-z0-9_-]+")){if(key)return "";key=true;}
+    else if(!part.matches("[A-Za-z0-9_-]+=[A-Za-z0-9_%.+~-]*")||part.startsWith("key="))return "";
+   }
+   return key?u.toASCIIString():"";
+  }catch(IllegalArgumentException e){return "";}
+ }
  void open(String url){
-  if(id>0&&url.matches("https://mobile\\.mr-tamper\\.ir/(?:[A-Za-z0-9_%-]+/)*order-pay/"+id+"/?\\?key=wc_order_[A-Za-z0-9_-]+")){
+  String orderUrl=orderLink(url);
+  if(!orderUrl.isEmpty()){
    MainActivity screen=account.a;account.page("اتصال به زرین‌پال");int ticket=++screen.generation;
    screen.list.addView(new ProgressBar(screen));
    account.shop.worker.execute(()->{
-    String link=resolve(url);
+    String link=resolve(orderUrl);
     screen.runOnUiThread(()->{
      if(screen.isDestroyed()||screen.isFinishing()||screen.generation!=ticket)return;
      if(link.isEmpty()){account.shop.toast("انتقال به درگاه انجام نشد؛ وضعیت سفارش را بررسی کنید");account.result(id);}
@@ -43,7 +60,7 @@ final class Payment {
     });
    });return;
   }
-  if(!url.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?")){account.shop.toast("لینک درگاه معتبر نیست");return;}
+  if(!url.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?")){account.shop.toast("نشانی پرداخت سفارش #"+id+" تأیید نشد (A12)؛ وضعیت سفارش را بررسی کنید");if(id>0)account.result(id);return;}
   MainActivity a=account.a;Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);LinearLayout root=a.box(false);d.setContentView(root);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   TextView header=a.action("بستن درگاه و بررسی سفارش",v->d.dismiss());root.addView(header);
