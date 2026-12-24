@@ -14,7 +14,8 @@ final class Account {
  long resendAt;
  boolean sending;
  String nonce="";
- Account(NativeShop s){shop=s;a=s.a;}
+ final LoginStore loginStore;
+ Account(NativeShop s){shop=s;a=s.a;loginStore=new LoginStore(a);loginStore.restore(jar,endpoint);}
  interface Done {void accept(JSONObject data);}
  void page(String title){
   parent=null;++a.generation;shop.inCart=true;a.ui.tabs(3);a.list.removeAllViews();a.scroll.scrollTo(0,0);a.list.addView(a.label(title,22));
@@ -34,7 +35,7 @@ final class Account {
      c.setRequestProperty("User-Agent","Android MobinoAndroid/1");c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");
      for(java.util.Map.Entry<String,java.util.List<String>> h:jar.get(endpoint,java.util.Collections.emptyMap()).entrySet())c.setRequestProperty(h.getKey(),String.join("; ",h.getValue()));
      try(OutputStream out=c.getOutputStream()){out.write(body.getBytes("UTF-8"));}
-     int status=code=c.getResponseCode();jar.put(endpoint,c.getHeaderFields());
+     int status=code=c.getResponseCode();jar.put(endpoint,c.getHeaderFields());loginStore.save(jar,endpoint);
      if(status==200||status==403){InputStream stream=status==403?c.getErrorStream():c.getInputStream();if(stream!=null)try(BufferedReader in=new BufferedReader(new InputStreamReader(stream,"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null)b.append(line);result=new JSONObject(b.toString());}}
     }finally{c.disconnect();}
    }catch(Exception ignored){}
@@ -57,7 +58,7 @@ final class Account {
      LinearLayout note=card();note.addView(a.label(msg,15));
      if(order>0)note.addView(a.action("استعلام سفارش #"+order,v->result(order)));
      note.addView(a.action("بررسی دوباره حساب",v->show()));
-     if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{jar.getCookieStore().removeAll();show();}));return;
+     if(status==403)note.addView(a.ui.button("شروع ورود جدید",0,a.ui.muted,v->{loginStore.clear(jar);show();}));return;
     }
     done.accept(data==null?new JSONObject():data);
    });

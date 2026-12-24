@@ -42,7 +42,7 @@ final class Dashboard {
   }
   a.list.addView(a.ui.button("به‌روزرسانی حساب",0,teal,v->c.show()));
   a.list.addView(a.ui.button("خروج از حساب",0,red,v->new AlertDialog.Builder(a).setTitle("از حساب خارج می‌شوید؟").setNegativeButton("انصراف",null).setPositiveButton("خروج",(d,k)->{
-   v.setEnabled(false);c.request(c.op("logout",0),r->{c.nonce="";c.jar.getCookieStore().removeAll();c.show();});
+   v.setEnabled(false);c.request(c.op("logout",0),r->{c.nonce="";c.loginStore.clear(c.jar);c.show();});
   }).show()));
  }
  void profile(){
