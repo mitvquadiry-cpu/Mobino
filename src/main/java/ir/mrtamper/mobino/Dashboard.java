@@ -106,30 +106,65 @@ final class Dashboard {
   }
   if(count==0)text(c.card(),"تراکنشی برای نمایش نیست.",15,a.ui.muted);
  }
+ final long received=android.os.SystemClock.elapsedRealtime();
+ int group(JSONObject o){
+  switch(o.optString("state")){
+   case "processing":case "on-hold":return 0;
+   case "pending":return 1;
+   case "cancelled":return 2;
+   default:return -1;
+  }
+ }
+ long left(JSONObject o){return o.optLong("deadline")-data.optLong("server_time")-(android.os.SystemClock.elapsedRealtime()-received)/1000;}
+ void watch(LinearLayout p,JSONObject o,TextView pay){
+  if(group(o)!=1||o.optLong("deadline")==0)return;
+  TextView clock=text(p,"",16,0xff85440a);clock.setGravity(17);a.paint(clock,0xfffff0db);
+  clock.post(new Runnable(){public void run(){
+   if(!clock.isAttachedToWindow())return;
+   long s=left(o);
+   if(s<=0){clock.setText("مهلت پرداخت تمام شد؛ فهرست را تازه کنید");if(pay!=null)pay.setVisibility(8);return;}
+   clock.setText(String.format(java.util.Locale.US,"مهلت پرداخت  ‎%02d:%02d:%02d",s/3600,s/60%60,s%60));clock.postDelayed(this,1000);
+  }});
+ }
  void summary(LinearLayout p,JSONObject o){
   text(p,"سفارش شماره "+o.optString("number"),16,a.ink);
   boolean pay=o.optBoolean("pay");TextView badge=text(p,o.optString("status"),13,pay?0xff85440a:teal);
   a.paint(badge,pay?0xfffff0db:pale);badge.setGravity(17);
+  if(group(o)==0){
+   boolean hold="on-hold".equals(o.optString("state"));
+   ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setLayoutDirection(1);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));bar.setProgress(hold?35:66);p.addView(bar);
+   text(p,"ثبت سفارش  ←  "+(hold?"در انتظار تأیید":"در حال پردازش")+"  ←  تکمیل سفارش",13,teal).setGravity(17);
+  }
   text(p,"مبلغ کل",13,a.ui.muted);text(p,o.optString("total"),19,a.ink);
  }
- void orders(boolean due){
+ void orders(boolean due){orders(due?1:0);}
+ void orders(int due){
   sub("سفارش‌های من",this::home);
   text(a.list,"حداکثر ۲۰ سفارش اخیر",13,a.ui.muted);
-  a.list.addView(button(due?"نمایش همه سفارش‌های اخیر":"فقط سفارش‌های قابل پرداخت",()->orders(!due)));
+  String[] names={"فعال","در انتظار پرداخت","لغوشده"};LinearLayout tabs=a.box(true);a.list.addView(tabs);
+  for(int i=0;i<3;i++){
+   final int index=i;TextView t=button(names[i],()->orders(index));t.setTextSize(13);t.setGravity(17);
+   if(i==due){a.paint(t,teal);t.setTextColor(0xffffffff);}tabs.addView(t,new LinearLayout.LayoutParams(0,-2,i==1?1.7f:1f));
+  }
+  a.list.addView(button("تازه‌سازی سفارش‌ها",()->c.request("action=mba_native&op=panel",r->{if(r.has("login")){c.panel(r);return;}c.nonce=r.optString("nonce");new Dashboard(c,r).orders(due); })));
   int n=0;
   for(int i=0;i<rows.length();i++){
-   JSONObject o=rows.optJSONObject(i);if(o==null||(due&&!o.optBoolean("pay")))continue;
-   LinearLayout p=c.card();n++;summary(p,o);
+   JSONObject o=rows.optJSONObject(i);if(o==null||group(o)!=due)continue;
+   LinearLayout p=c.card();n++;summary(p,o);watch(p,o,null);
    p.addView(button("جزئیات سفارش",()->detail(o,due)));
   }
-  if(n==0)text(c.card(),due?"سفارش قابل پرداختی در این فهرست نیست.":"هنوز سفارشی ندارید.",15,a.ui.muted);
+  if(n==0)text(c.card(),"در این دسته سفارشی ندارید.",15,a.ui.muted);
  }
- void detail(JSONObject o,boolean due){
+ void detail(JSONObject o,int due){
   sub("جزئیات سفارش",()->orders(due));LinearLayout p=c.card();summary(p,o);
   LinearLayout items=c.card();text(items,"اقلام سفارش",17,a.ink);
   String lines=o.optString("items").trim();
   if(lines.isEmpty())text(items,"جزئیات اقلام در دسترس نیست.",14,a.ui.muted);
   else for(String line:lines.split("\n"))text(items,line,15,a.ink);
-  if(o.optBoolean("pay"))a.list.addView(a.action("پرداخت با زرین‌پال",v->c.pay(o,v)));
+  TextView pay=null;
+  if(o.optBoolean("pay")&&(o.optLong("deadline")==0||left(o)>0)){
+   pay=a.action("پرداخت با زرین‌پال",v->{if(o.optLong("deadline")==0||left(o)>0)c.pay(o,v);else orders(due);});a.list.addView(pay);
+  }
+  watch(p,o,pay);
  }
 }
