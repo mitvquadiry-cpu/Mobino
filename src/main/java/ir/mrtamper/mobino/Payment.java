@@ -32,18 +32,19 @@ final class Payment {
  }
  String orderLink(String url){
   try{
-   java.net.URI u=java.net.URI.create(url.replace("&amp;","&"));
-   if(id<=0||!"https".equals(u.getScheme())||!"mobile.mr-tamper.ir".equals(u.getRawAuthority())||u.getRawFragment()!=null)return "";
-   String path=u.getPath();
-   if(path==null||!path.matches("/(?:[\\p{L}\\p{M}\\p{N}_~.‌-]+/)*order-pay/"+id+"/?")||path.contains("/../")||path.contains("/./"))return "";
-   String query=u.getRawQuery();
-   if(query==null)return "";
-   boolean key=false;
-   for(String part:query.split("&",-1)){
-    if(part.matches("key=wc_order_[A-Za-z0-9_-]+")){if(key)return "";key=true;}
-    else if(!part.matches("[A-Za-z0-9_-]+=[A-Za-z0-9_%.+~-]*")||part.startsWith("key="))return "";
-   }
-   return key?u.toASCIIString():"";
+   // Bridge already checks the exact WooCommerce URL, ownership and pending state.
+   // WooCommerce endpoints can be translated or supplied as query parameters.
+   Uri link=Uri.parse(url.replace("&amp;","&"));
+   if(id<=0||!allowed(link)||!"mobile.mr-tamper.ir".equals(link.getEncodedAuthority())||link.getFragment()!=null)return "";
+   String path=link.getPath();
+   if(path==null||path.contains("\\")||path.contains("/../")||path.contains("/./"))return "";
+   java.util.List<String> keys=link.getQueryParameters("key");
+   if(keys.size()!=1||!keys.get(0).matches("wc_order_[A-Za-z0-9_-]+"))return "";
+   String number=String.valueOf(id);
+   java.util.List<String> orders=link.getQueryParameters("order-pay");
+   boolean matches=orders.isEmpty()?number.equals(link.getLastPathSegment()):
+     orders.size()==1&&number.equals(orders.get(0))&&!link.getPathSegments().contains("order-pay");
+   return matches?java.net.URI.create(link.toString()).toASCIIString():"";
   }catch(IllegalArgumentException e){return "";}
  }
  void open(String url){
