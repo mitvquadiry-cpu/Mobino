@@ -68,13 +68,34 @@ final class Payment {
   TextView host=a.label("زرین‌پال",14);root.addView(host);
   WebView w=new WebView(a);root.addView(w,new LinearLayout.LayoutParams(-1,0,1));
   WebSettings settings=w.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+  settings.setDomStorageEnabled(true);
   CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);
+  TextView browser=a.action("درگاه باز نشد؟ ادامه در مرورگر",button->{
+   try{
+    a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(url)).addCategory(android.content.Intent.CATEGORY_BROWSABLE));
+    w.stopLoading();w.setVisibility(View.GONE);button.setVisibility(View.GONE);
+    host.setText("پس از بازگشت، بررسی وضعیت سفارش را بزنید.");header.setText("بررسی وضعیت سفارش");
+   }catch(android.content.ActivityNotFoundException e){host.setText("مرورگر در دسترس نیست");}
+  });
+  root.addView(browser,2);browser.setVisibility(View.GONE);
+  Runnable fallback=()->{if(d.isShowing()&&w.getVisibility()==View.VISIBLE)browser.setVisibility(View.VISIBLE);};
+  host.setText("در حال اتصال به زرین‌پال…");
   w.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(allowed(r.getUrl()))return false;if(r.isForMainFrame())host.setText("مقصد خارج از فهرست مجاز است");return true;}
-   public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return allowed(r.getUrl())?null:new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
-   public void onPageStarted(WebView v,String s,android.graphics.Bitmap b){Uri u=Uri.parse(s);if(!allowed(u)){v.stopLoading();host.setText("نشانی غیرمجاز");return;}host.setText(u.getHost());if("mobile.mr-tamper.ir".equals(u.getHost()))v.setVisibility(View.INVISIBLE);}
+   public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+    Uri resource=r.getUrl();String authority=resource.getEncodedAuthority();
+    if(allowed(resource)||(!r.isForMainFrame()&&"https".equals(resource.getScheme())&&authority!=null&&authority.matches("(?:[A-Za-z0-9-]+\\.)+zarinpal\\.com")))return null;
+    return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
+   }
+   public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError error){
+    if(r.isForMainFrame()&&v.getVisibility()==View.VISIBLE){host.setText("خطای اتصال به درگاه: "+error.getErrorCode());fallback.run();}
+   }
+   public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse response){
+    if(r.isForMainFrame()&&v.getVisibility()==View.VISIBLE){host.setText("خطای درگاه: HTTP "+response.getStatusCode());fallback.run();}
+   }
+   public void onPageStarted(WebView v,String s,android.graphics.Bitmap b){Uri u=Uri.parse(s);if(!allowed(u)){v.stopLoading();host.setText("نشانی غیرمجاز");return;}if(v.getVisibility()==View.GONE)return;host.setText(u.getHost());boolean back="mobile.mr-tamper.ir".equals(u.getHost());v.setVisibility(back?View.INVISIBLE:View.VISIBLE);if(back||u.getHost().endsWith(".shaparak.ir")){v.removeCallbacks(fallback);browser.setVisibility(View.GONE);}}
    public void onPageFinished(WebView v,String s){if("mobile.mr-tamper.ir".equals(Uri.parse(s).getEncodedAuthority()))d.dismiss();}
   });
-  d.setOnDismissListener(x->{w.stopLoading();root.removeView(w);w.destroy();if(!a.isFinishing()&&!a.isDestroyed())account.result(id);});d.show();w.loadUrl(url);
+  d.setOnDismissListener(x->{w.removeCallbacks(fallback);w.stopLoading();root.removeView(w);w.destroy();if(!a.isFinishing()&&!a.isDestroyed())account.result(id);});d.show();w.postDelayed(fallback,12000);w.loadUrl(url);
  }
 }
