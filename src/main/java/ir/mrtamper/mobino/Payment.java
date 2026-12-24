@@ -14,6 +14,7 @@ final class Payment {
   String h=u.getEncodedAuthority();
   return "zarinpal.com".equals(h)||"www.zarinpal.com".equals(h)||"payment.zarinpal.com".equals(h)||"mobile.mr-tamper.ir".equals(h)||(h!=null&&h.matches("[a-zA-Z0-9-]+\\.shaparak\\.ir"));
  }
+ boolean merchantPage(String s){return s!=null&&s.matches("https://mobile\\.mr-tamper\\.ir/\\?mba_go=[a-f0-9]{64}");}
  String resolve(String url){
   java.net.HttpURLConnection c=null;
   try{
@@ -22,10 +23,11 @@ final class Payment {
    c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(10000);c.setReadTimeout(30000);
    c.setRequestProperty("User-Agent","Android MobinoAndroid/1");
    for(java.util.Map.Entry<String,java.util.List<String>> h:account.jar.get(uri,java.util.Collections.emptyMap()).entrySet())c.setRequestProperty(h.getKey(),String.join("; ",h.getValue()));
+   c.setRequestProperty("X-Mobino-Payment","15");
    int code=c.getResponseCode();
    if(code==302||code==303||code==307||code==308){
     String dest=c.getHeaderField("Location");
-    if(dest!=null&&dest.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?"))return dest;
+    if(merchantPage(dest))return dest;
    }
   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
   return "";
@@ -61,7 +63,7 @@ final class Payment {
     });
    });return;
   }
-  if(!url.matches("https://((www|payment)\\.)?zarinpal\\.com/pg/StartPay/[A-Za-z0-9_-]+/?")){account.shop.toast("نشانی پرداخت سفارش #"+id+" تأیید نشد (A12)؛ وضعیت سفارش را بررسی کنید");if(id>0)account.result(id);return;}
+  if(!merchantPage(url)){account.shop.toast("نشانی پرداخت سفارش #"+id+" تأیید نشد (A12)؛ وضعیت سفارش را بررسی کنید");if(id>0)account.result(id);return;}
   MainActivity a=account.a;Dialog d=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);LinearLayout root=a.box(false);d.setContentView(root);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   TextView header=a.action("بستن درگاه و بررسی سفارش",v->d.dismiss());root.addView(header);
@@ -93,8 +95,8 @@ final class Payment {
    public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse response){
     if(r.isForMainFrame()&&v.getVisibility()==View.VISIBLE){host.setText("خطای درگاه: HTTP "+response.getStatusCode());fallback.run();}
    }
-   public void onPageStarted(WebView v,String s,android.graphics.Bitmap b){Uri u=Uri.parse(s);if(!allowed(u)){v.stopLoading();host.setText("نشانی غیرمجاز");return;}if(v.getVisibility()==View.GONE)return;host.setText(u.getHost());boolean back="mobile.mr-tamper.ir".equals(u.getHost());v.setVisibility(back?View.INVISIBLE:View.VISIBLE);if(back||u.getHost().endsWith(".shaparak.ir")){v.removeCallbacks(fallback);browser.setVisibility(View.GONE);}}
-   public void onPageFinished(WebView v,String s){if("mobile.mr-tamper.ir".equals(Uri.parse(s).getEncodedAuthority()))d.dismiss();}
+   public void onPageStarted(WebView v,String s,android.graphics.Bitmap b){Uri u=Uri.parse(s);if(!allowed(u)){v.stopLoading();host.setText("نشانی غیرمجاز");return;}if(v.getVisibility()==View.GONE)return;host.setText(u.getHost());boolean back="mobile.mr-tamper.ir".equals(u.getHost())&&!url.equals(s);v.setVisibility(back?View.INVISIBLE:View.VISIBLE);if(back||u.getHost().endsWith(".shaparak.ir")){v.removeCallbacks(fallback);browser.setVisibility(View.GONE);}}
+   public void onPageFinished(WebView v,String s){if(!url.equals(s)&&"mobile.mr-tamper.ir".equals(Uri.parse(s).getEncodedAuthority()))d.dismiss();}
   });
   d.setOnDismissListener(x->{w.removeCallbacks(fallback);w.stopLoading();root.removeView(w);w.destroy();if(!a.isFinishing()&&!a.isDestroyed())account.result(id);});d.show();w.postDelayed(fallback,12000);w.loadUrl(url);
  }
